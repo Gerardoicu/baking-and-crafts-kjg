@@ -1,0 +1,33 @@
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="home-hero__copy">
+    <p class="home-hero__eyebrow">KJG Repostería y Manualidades</p>
+    <h1 id="home-title">Agenda KJG</h1>
+    <p class="home-hero__message">
+      Bienvenida a tu espacio para organizar cotizaciones, pedidos, clientes, productos y
+      recordatorios con una experiencia clara y cálida.
+    </p>
+  </div>
+  <div class="home-hero__mark" aria-hidden="true">
+    <span>KJG</span>
+  </div>
+</section>
+
+<section class="home-sections" aria-label="Áreas de Agenda KJG">
+  @for (group of navigationGroups; track group.id) {
+    <section class="section-group" [attr.aria-labelledby]="'group-' + group.id">
+      <h2 [id]="'group-' + group.id">{{ group.label }}</h2>
+      <div class="section-grid">
+        @for (section of group.sections; track section.id) {
+          <a class="section-link" [routerLink]="['/', section.path]">
+            <mat-icon aria-hidden="true">{{ section.icon }}</mat-icon>
+            <span class="section-link__content">
+              <span class="section-link__title">{{ section.label }}</span>
+              <span class="section-link__description">{{ section.description }}</span>
+            </span>
+            <span class="section-link__status">Próximamente</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</section>
