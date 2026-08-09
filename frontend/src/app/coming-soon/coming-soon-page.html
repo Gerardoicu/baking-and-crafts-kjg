@@ -1,0 +1,11 @@
+<section class="coming-soon" aria-labelledby="coming-soon-title">
+  <div class="coming-soon__icon" aria-hidden="true">
+    <mat-icon>{{ section().icon }}</mat-icon>
+  </div>
+
+  <p class="coming-soon__eyebrow">Próximamente</p>
+  <h1 id="coming-soon-title">{{ section().label }}</h1>
+  <p class="coming-soon__description">{{ section().description }}</p>
+
+  <a class="coming-soon__link" routerLink="/">Volver al inicio</a>
+</section>

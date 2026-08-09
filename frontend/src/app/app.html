@@ -1,15 +1,85 @@
-<mat-toolbar class="app-toolbar">
-  <span>{{ applicationName }}</span>
-</mat-toolbar>
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
 
-<main class="app-shell">
-  <section class="workspace" aria-labelledby="shell-title">
-    <p class="eyebrow">{{ businessDisplayName }}</p>
-    <h1 id="shell-title">{{ applicationName }}</h1>
-    <p>
-      Agenda local para organizar el trabajo diario de repostería y manualidades.
-    </p>
-  </section>
-</main>
+<div class="app-frame">
+  <aside class="desktop-sidebar" aria-label="Navegación principal">
+    <div class="brand-block">
+      <span class="brand-block__mark" aria-hidden="true">KJG</span>
+      <span class="brand-block__text">
+        <span>{{ applicationName }}</span>
+        <small>{{ businessDisplayName }}</small>
+      </span>
+    </div>
 
-<router-outlet />
+    <ng-container *ngTemplateOutlet="navigationTemplate" />
+  </aside>
+
+  <div class="app-workspace">
+    <mat-toolbar class="app-toolbar">
+      <button
+        mat-icon-button
+        type="button"
+        class="menu-button"
+        aria-label="Abrir navegación principal"
+        [attr.aria-expanded]="mobileNavigationOpen()"
+        aria-controls="mobile-navigation"
+        (click)="openMobileNavigation()"
+      >
+        <mat-icon aria-hidden="true">menu</mat-icon>
+      </button>
+
+      <span class="toolbar-title">{{ applicationName }}</span>
+    </mat-toolbar>
+
+    <main id="main-content" class="content-stage" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (mobileNavigationOpen()) {
+  <button
+    type="button"
+    class="mobile-backdrop"
+    aria-label="Cerrar navegación principal"
+    (click)="closeMobileNavigation()"
+  ></button>
+
+  <aside
+    id="mobile-navigation"
+    class="mobile-drawer mobile-drawer--open"
+    aria-label="Navegación principal"
+  >
+    <div class="brand-block">
+      <span class="brand-block__mark" aria-hidden="true">KJG</span>
+      <span class="brand-block__text">
+        <span>{{ applicationName }}</span>
+        <small>{{ businessDisplayName }}</small>
+      </span>
+    </div>
+
+    <ng-container *ngTemplateOutlet="navigationTemplate" />
+  </aside>
+}
+
+<ng-template #navigationTemplate>
+  <nav class="app-navigation">
+    @for (group of navigationGroups; track group.id) {
+      <section class="navigation-group" [attr.aria-label]="group.label">
+        <h2>{{ group.label }}</h2>
+
+        @for (section of group.sections; track section.id) {
+          <a
+            class="navigation-link"
+            [routerLink]="['/', section.path]"
+            routerLinkActive="navigation-link--active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeMobileNavigation()"
+          >
+            <mat-icon aria-hidden="true">{{ section.icon }}</mat-icon>
+            <span>{{ section.label }}</span>
+          </a>
+        }
+      </section>
+    }
+  </nav>
+</ng-template>
