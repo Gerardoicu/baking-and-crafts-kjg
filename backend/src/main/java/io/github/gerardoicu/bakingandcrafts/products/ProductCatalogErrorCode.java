@@ -1,0 +1,10 @@
+package io.github.gerardoicu.bakingandcrafts.products;
+
+enum ProductCatalogErrorCode {
+	VALIDATION_FAILED,
+	PRODUCT_NOT_FOUND,
+	PRODUCT_FAMILY_NOT_FOUND,
+	PRODUCT_NAME_CONFLICT,
+	PRODUCT_ALREADY_ACTIVE,
+	PRODUCT_ALREADY_INACTIVE
+}

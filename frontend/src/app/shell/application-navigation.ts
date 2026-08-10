@@ -66,7 +66,7 @@ export const APPLICATION_SECTIONS = [
     path: 'productos',
     icon: 'bakery_dining',
     description: 'Administrará el catálogo de productos de repostería y manualidades.',
-    availability: 'comingSoon',
+    availability: 'available',
   },
   {
     id: 'recipesAndCosts',
