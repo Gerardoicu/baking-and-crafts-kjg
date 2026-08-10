@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { ApplicationRole } from './auth/application-role';
 import { AuthService } from './auth/auth.service';
 import { APPLICATION_NAVIGATION_GROUPS } from './shell/application-navigation';
 
@@ -33,7 +34,9 @@ export class App {
   protected readonly businessDisplayName = BUSINESS_DISPLAY_NAME;
   protected readonly navigationGroups = APPLICATION_NAVIGATION_GROUPS;
   protected readonly mobileNavigationOpen = signal(false);
+  protected readonly initialized = computed(() => this.authService.initialized());
   protected readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
+  protected readonly isAdmin = computed(() => this.authService.hasRole(ApplicationRole.ADMIN));
 
   protected openMobileNavigation(): void {
     this.mobileNavigationOpen.set(true);
@@ -46,7 +49,7 @@ export class App {
   protected logout(): void {
     this.closeMobileNavigation();
     this.authService.logout().subscribe(() => {
-      void this.router.navigateByUrl('/');
+      void this.router.navigateByUrl('/iniciar-sesion');
     });
   }
 }

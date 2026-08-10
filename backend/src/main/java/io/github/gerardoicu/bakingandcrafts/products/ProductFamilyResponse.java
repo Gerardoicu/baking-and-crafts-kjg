@@ -6,10 +6,17 @@ public record ProductFamilyResponse(
 	UUID id,
 	String code,
 	String displayName,
-	int sortOrder
+	int sortOrder,
+	boolean active
 ) {
 
 	static ProductFamilyResponse from(ProductFamily family) {
-		return new ProductFamilyResponse(family.id(), family.code(), family.displayName(), family.sortOrder());
+		return new ProductFamilyResponse(
+			family.id(),
+			family.code(),
+			family.displayName(),
+			family.sortOrder(),
+			family.active()
+		);
 	}
 }

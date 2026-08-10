@@ -7,6 +7,10 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 class ProductController {
@@ -27,6 +32,29 @@ class ProductController {
 	@GetMapping("/api/v1/product-families")
 	List<ProductFamilyResponse> families() {
 		return productService.listFamilies();
+	}
+
+	@PostMapping("/api/v1/product-families")
+	ResponseEntity<ProductFamilyResponse> createFamily(@Valid @RequestBody ProductFamilyCreateRequest request) {
+		ProductFamilyResponse family = productService.createFamily(request);
+		return ResponseEntity
+			.created(URI.create("/api/v1/product-families/" + family.id()))
+			.body(family);
+	}
+
+	@PutMapping("/api/v1/product-families/{id}")
+	ProductFamilyResponse updateFamily(@PathVariable UUID id, @Valid @RequestBody ProductFamilyUpdateRequest request) {
+		return productService.updateFamily(id, request);
+	}
+
+	@PostMapping("/api/v1/product-families/{id}/deactivate")
+	ProductFamilyResponse deactivateFamily(@PathVariable UUID id) {
+		return productService.deactivateFamily(id);
+	}
+
+	@PostMapping("/api/v1/product-families/{id}/reactivate")
+	ProductFamilyResponse reactivateFamily(@PathVariable UUID id) {
+		return productService.reactivateFamily(id);
 	}
 
 	@GetMapping("/api/v1/products")
@@ -67,5 +95,58 @@ class ProductController {
 	@PostMapping("/api/v1/products/{id}/reactivate")
 	ProductDetailResponse reactivate(@PathVariable UUID id) {
 		return productService.reactivate(id);
+	}
+
+	@PostMapping("/api/v1/products/{productId}/presentations")
+	ResponseEntity<ProductPresentationResponse> createPresentation(
+		@PathVariable UUID productId,
+		@Valid @RequestBody ProductPresentationRequest request
+	) {
+		ProductPresentationResponse presentation = productService.createPresentation(productId, request);
+		return ResponseEntity
+			.created(URI.create("/api/v1/products/" + productId + "/presentations/" + presentation.id()))
+			.body(presentation);
+	}
+
+	@PutMapping("/api/v1/products/{productId}/presentations/{presentationId}")
+	ProductPresentationResponse updatePresentation(
+		@PathVariable UUID productId,
+		@PathVariable UUID presentationId,
+		@Valid @RequestBody ProductPresentationRequest request
+	) {
+		return productService.updatePresentation(productId, presentationId, request);
+	}
+
+	@PostMapping("/api/v1/products/{productId}/presentations/{presentationId}/deactivate")
+	ProductPresentationResponse deactivatePresentation(@PathVariable UUID productId, @PathVariable UUID presentationId) {
+		return productService.deactivatePresentation(productId, presentationId);
+	}
+
+	@PostMapping("/api/v1/products/{productId}/presentations/{presentationId}/reactivate")
+	ProductPresentationResponse reactivatePresentation(@PathVariable UUID productId, @PathVariable UUID presentationId) {
+		return productService.reactivatePresentation(productId, presentationId);
+	}
+
+	@PutMapping(path = "/api/v1/products/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ProductImageMetadataResponse replaceImage(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
+		return productService.replaceImage(id, file);
+	}
+
+	@GetMapping("/api/v1/products/{id}/image")
+	ResponseEntity<byte[]> image(@PathVariable UUID id) {
+		ProductImage image = productService.image(id);
+		ContentDisposition disposition = ContentDisposition.inline()
+			.filename(image.originalFilename() == null ? "product-image" : image.originalFilename())
+			.build();
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(image.contentType()))
+			.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+			.body(image.content());
+	}
+
+	@DeleteMapping("/api/v1/products/{id}/image")
+	ResponseEntity<Void> deleteImage(@PathVariable UUID id) {
+		productService.deleteImage(id);
+		return ResponseEntity.noContent().build();
 	}
 }

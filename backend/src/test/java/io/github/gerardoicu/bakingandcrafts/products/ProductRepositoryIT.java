@@ -30,10 +30,18 @@ class ProductRepositoryIT {
 	private ProductRepository products;
 
 	@Autowired
+	private ProductPresentationRepository presentations;
+
+	@Autowired
+	private ProductImageRepository images;
+
+	@Autowired
 	private ProductFamilyRepository productFamilies;
 
 	@BeforeEach
 	void cleanProducts() {
+		images.deleteAll();
+		presentations.deleteAll();
 		products.deleteAll();
 	}
 

@@ -57,6 +57,13 @@
     <div class="product-list" role="list" aria-label="Productos registrados">
       @for (product of page().items; track product.id) {
         <article class="product-row" role="listitem">
+          <div class="product-thumbnail" aria-hidden="true">
+            @if (thumbnailUrl(product.id); as thumbnail) {
+              <img [src]="thumbnail" [alt]="''" />
+            } @else {
+              <span>KJG</span>
+            }
+          </div>
           <div>
             <h2>{{ product.name }}</h2>
             <p>{{ product.familyDisplayName }}</p>

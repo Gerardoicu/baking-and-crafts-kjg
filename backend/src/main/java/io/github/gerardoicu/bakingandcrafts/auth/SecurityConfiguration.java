@@ -54,6 +54,10 @@ public class SecurityConfiguration {
 
 	private static final String PRODUCT_FAMILY_ENDPOINTS = "/api/v1/product-families/**";
 
+	private static final String CLIENT_ENDPOINTS = "/api/v1/clients/**";
+
+	private static final String QUOTATION_ENDPOINTS = "/api/v1/quotations/**";
+
 	private static final String HMAC_SHA_256_JCA_ALGORITHM = "HmacSHA256";
 
 	private static final String JWT_SECRET_ENVIRONMENT_VARIABLE = "APP_AUTH_JWT_SECRET";
@@ -80,7 +84,8 @@ public class SecurityConfiguration {
 				.requestMatchers("/api/v1/health").permitAll()
 				.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
 				.requestMatchers(ADMIN_CHECK_ENDPOINT).hasRole(ApplicationRole.ADMIN.name())
-				.requestMatchers(PRODUCT_ENDPOINTS, PRODUCT_FAMILY_ENDPOINTS).hasRole(ApplicationRole.ADMIN.name())
+				.requestMatchers(PRODUCT_ENDPOINTS, PRODUCT_FAMILY_ENDPOINTS, CLIENT_ENDPOINTS, QUOTATION_ENDPOINTS)
+				.hasRole(ApplicationRole.ADMIN.name())
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))

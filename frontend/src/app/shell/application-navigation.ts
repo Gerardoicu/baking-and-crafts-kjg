@@ -30,7 +30,7 @@ export const APPLICATION_SECTIONS = [
     path: 'cotizaciones',
     icon: 'request_quote',
     description: 'Preparará presupuestos claros para pedidos y eventos antes de confirmarlos.',
-    availability: 'comingSoon',
+    availability: 'available',
   },
   {
     id: 'orders',
@@ -48,7 +48,7 @@ export const APPLICATION_SECTIONS = [
     path: 'clientes',
     icon: 'group',
     description: 'Reunirá datos de clientes para dar seguimiento a solicitudes y entregas.',
-    availability: 'comingSoon',
+    availability: 'available',
   },
   {
     id: 'history',

@@ -26,7 +26,7 @@
 
 .app-frame {
   display: grid;
-  grid-template-columns: 304px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 304px) minmax(0, 1fr);
   width: 100%;
   min-height: 100dvh;
   background:
@@ -38,6 +38,20 @@
       transparent 74%
     ),
     var(--mat-sys-surface);
+}
+
+.app-frame:has(.app-workspace:first-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-loading {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface);
+  font: var(--mat-sys-body-large);
 }
 
 .desktop-sidebar,

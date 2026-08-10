@@ -12,7 +12,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
 export function roleGuard(role: ApplicationRole): CanActivateFn {
   return (_route, state) => {
     const authService = inject(AuthService);
-    return authService.isAuthenticated() && authService.hasRole(role) ? true : loginRedirect(state);
+    const router = inject(Router);
+    if (!authService.isAuthenticated()) {
+      return loginRedirect(state);
+    }
+    return authService.hasRole(role) ? true : router.createUrlTree(['/sin-acceso']);
   };
 }
 

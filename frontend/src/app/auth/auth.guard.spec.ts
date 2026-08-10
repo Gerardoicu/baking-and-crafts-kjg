@@ -25,6 +25,7 @@ describe('auth guards', () => {
         provideRouter([
           { path: '', component: EmptyRouteComponent },
           { path: 'iniciar-sesion', component: EmptyRouteComponent },
+          { path: 'sin-acceso', component: EmptyRouteComponent },
           { path: 'protected', component: EmptyRouteComponent, canActivate: [authGuard] },
           { path: 'admin', component: EmptyRouteComponent, canActivate: [roleGuard(ApplicationRole.ADMIN)] }
         ]),
@@ -58,13 +59,13 @@ describe('auth guards', () => {
     expect(router.url).toBe('/protected');
   });
 
-  it('requires the configured ApplicationRole for the role guard', async () => {
+  it('sends authenticated users without the configured ApplicationRole to insufficient access', async () => {
     authenticate([ApplicationRole.USER]);
 
     const denied = await router.navigateByUrl('/admin');
 
     expect(denied).toBe(true);
-    expect(router.url).toBe('/iniciar-sesion?returnUrl=%2Fadmin');
+    expect(router.url).toBe('/sin-acceso');
 
     authenticate([ApplicationRole.ADMIN]);
     const allowed = await router.navigateByUrl('/admin');

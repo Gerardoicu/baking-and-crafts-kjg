@@ -1,92 +1,90 @@
 <a class="skip-link" href="#main-content">Saltar al contenido</a>
 
-<div class="app-frame">
-  <aside class="desktop-sidebar" aria-label="Navegación principal">
-    <div class="brand-block">
-      <span class="brand-block__mark" aria-hidden="true">KJG</span>
-      <span class="brand-block__text">
-        <span>{{ applicationName }}</span>
-        <small>{{ businessDisplayName }}</small>
-      </span>
-    </div>
+@if (!initialized()) {
+  <main id="main-content" class="auth-loading" tabindex="-1" aria-live="polite">
+    <p>Cargando sesión...</p>
+  </main>
+} @else if (!isAuthenticated()) {
+  <router-outlet />
+} @else {
+  <div class="app-frame">
+    @if (isAdmin()) {
+      <aside class="desktop-sidebar" aria-label="Navegación principal">
+        <div class="brand-block">
+          <span class="brand-block__mark" aria-hidden="true">KJG</span>
+          <span class="brand-block__text">
+            <span>{{ applicationName }}</span>
+            <small>{{ businessDisplayName }}</small>
+          </span>
+        </div>
 
-    <ng-container *ngTemplateOutlet="navigationTemplate" />
-  </aside>
+        <ng-container *ngTemplateOutlet="navigationTemplate" />
+      </aside>
+    }
 
-  <div class="app-workspace">
-    <mat-toolbar class="app-toolbar">
-      <button
-        mat-icon-button
-        type="button"
-        class="menu-button"
-        aria-label="Abrir navegación principal"
-        [attr.aria-expanded]="mobileNavigationOpen()"
-        aria-controls="mobile-navigation"
-        (click)="openMobileNavigation()"
-      >
-        <mat-icon aria-hidden="true">menu</mat-icon>
-      </button>
+    <div class="app-workspace">
+      <mat-toolbar class="app-toolbar">
+        @if (isAdmin()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="menu-button"
+            aria-label="Abrir navegación principal"
+            [attr.aria-expanded]="mobileNavigationOpen()"
+            aria-controls="mobile-navigation"
+            (click)="openMobileNavigation()"
+          >
+            <mat-icon aria-hidden="true">menu</mat-icon>
+          </button>
+        }
 
-      <span class="toolbar-title">{{ applicationName }}</span>
+        <span class="toolbar-title">{{ applicationName }}</span>
 
-      <span class="toolbar-spacer" aria-hidden="true"></span>
+        <span class="toolbar-spacer" aria-hidden="true"></span>
 
-      @if (isAuthenticated()) {
         <button mat-button type="button" class="session-action" (click)="logout()">
           <mat-icon aria-hidden="true">logout</mat-icon>
           <span>Cerrar sesión</span>
         </button>
-      } @else {
-        <a mat-button class="session-action" routerLink="/iniciar-sesion">
-          <mat-icon aria-hidden="true">login</mat-icon>
-          <span>Iniciar sesión</span>
-        </a>
-      }
-    </mat-toolbar>
+      </mat-toolbar>
 
-    <main id="main-content" class="content-stage" tabindex="-1">
-      <router-outlet />
-    </main>
-  </div>
-</div>
-
-@if (mobileNavigationOpen()) {
-  <button
-    type="button"
-    class="mobile-backdrop"
-    aria-label="Cerrar navegación principal"
-    (click)="closeMobileNavigation()"
-  ></button>
-
-  <aside
-    id="mobile-navigation"
-    class="mobile-drawer mobile-drawer--open"
-    aria-label="Navegación principal"
-  >
-    <div class="brand-block">
-      <span class="brand-block__mark" aria-hidden="true">KJG</span>
-      <span class="brand-block__text">
-        <span>{{ applicationName }}</span>
-        <small>{{ businessDisplayName }}</small>
-      </span>
+      <main id="main-content" class="content-stage" tabindex="-1">
+        <router-outlet />
+      </main>
     </div>
+  </div>
 
-    <ng-container *ngTemplateOutlet="navigationTemplate" />
+  @if (isAdmin() && mobileNavigationOpen()) {
+    <button
+      type="button"
+      class="mobile-backdrop"
+      aria-label="Cerrar navegación principal"
+      (click)="closeMobileNavigation()"
+    ></button>
 
-    <div class="mobile-session-actions">
-      @if (isAuthenticated()) {
+    <aside
+      id="mobile-navigation"
+      class="mobile-drawer mobile-drawer--open"
+      aria-label="Navegación principal"
+    >
+      <div class="brand-block">
+        <span class="brand-block__mark" aria-hidden="true">KJG</span>
+        <span class="brand-block__text">
+          <span>{{ applicationName }}</span>
+          <small>{{ businessDisplayName }}</small>
+        </span>
+      </div>
+
+      <ng-container *ngTemplateOutlet="navigationTemplate" />
+
+      <div class="mobile-session-actions">
         <button mat-stroked-button type="button" (click)="logout()">
           <mat-icon aria-hidden="true">logout</mat-icon>
           <span>Cerrar sesión</span>
         </button>
-      } @else {
-        <a mat-stroked-button routerLink="/iniciar-sesion" (click)="closeMobileNavigation()">
-          <mat-icon aria-hidden="true">login</mat-icon>
-          <span>Iniciar sesión</span>
-        </a>
-      }
-    </div>
-  </aside>
+      </div>
+    </aside>
+  }
 }
 
 <ng-template #navigationTemplate>

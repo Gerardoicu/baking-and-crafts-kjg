@@ -9,6 +9,7 @@ public record ProductSummaryResponse(
 	UUID familyId,
 	String familyDisplayName,
 	boolean active,
-	Instant updatedAt
+	Instant updatedAt,
+	boolean hasImage
 ) {
 }

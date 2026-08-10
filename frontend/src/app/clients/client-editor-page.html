@@ -1,0 +1,86 @@
+<section class="client-editor" aria-labelledby="client-editor-title">
+  <header>
+    <a routerLink="/clientes">Volver a clientes</a>
+    <h1 id="client-editor-title">{{ isEditing ? 'Editar cliente' : 'Nuevo cliente' }}</h1>
+  </header>
+
+  @if (loading()) {
+    <p>Cargando cliente...</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="name" maxlength="120" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>El nombre es obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Teléfono (WhatsApp)</mat-label>
+        <input matInput formControlName="phone" maxlength="40" />
+        @if (form.controls.phone.hasError('required')) {
+          <mat-error>El teléfono es obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Cumpleaños</mat-label>
+        <input matInput type="date" formControlName="birthday" />
+        @if (form.controls.birthday.hasError('required')) {
+          <mat-error>El cumpleaños es obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <section class="addresses" formArrayName="addresses" aria-labelledby="addresses-title">
+        <div class="section-heading">
+          <h2 id="addresses-title">Direcciones</h2>
+          <button mat-stroked-button type="button" (click)="addAddress()">Agregar dirección</button>
+        </div>
+
+        @for (address of addresses.controls; track address; let index = $index) {
+          <div class="address-row" [formGroupName]="index">
+            <mat-form-field appearance="outline">
+              <mat-label>Etiqueta</mat-label>
+              <input matInput formControlName="label" maxlength="80" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Dirección</mat-label>
+              <textarea matInput formControlName="addressText" rows="2" maxlength="500"></textarea>
+            </mat-form-field>
+            <button mat-button type="button" (click)="removeAddress(index)">Quitar</button>
+          </div>
+        }
+      </section>
+
+      @if (isEditing) {
+        <section class="history" aria-labelledby="client-history-title">
+          <h2 id="client-history-title">Historial de cotizaciones</h2>
+          @if (quotationHistory().length === 0) {
+            <p>No hay cotizaciones registradas para este cliente.</p>
+          } @else {
+            <div class="history-list" role="list" aria-label="Cotizaciones del cliente">
+              @for (quotation of quotationHistory(); track quotation.id) {
+                <a role="listitem" [routerLink]="['/cotizaciones', quotation.id, 'editar']">
+                  {{ quotation.quotationNumber ?? 'Borrador sin número' }} - Revision {{ quotation.currentRevision }}
+                </a>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (saveError()) {
+        <p class="editor-error" role="alert">No se pudo guardar el cliente. Revisa si el teléfono ya existe.</p>
+      }
+
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          <mat-icon aria-hidden="true">save</mat-icon>
+          <span>Guardar</span>
+        </button>
+        <a mat-button routerLink="/clientes">Cancelar</a>
+      </div>
+    </form>
+  }
+</section>

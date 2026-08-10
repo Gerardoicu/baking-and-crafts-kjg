@@ -1,0 +1,43 @@
+<section class="quotation-page" aria-labelledby="quotations-title">
+  <header class="page-header">
+    <div>
+      <p>Cotizaciones</p>
+      <h1 id="quotations-title">Cotizaciones</h1>
+      <span>Crea borradores, emite versiones y comparte PDF por WhatsApp.</span>
+    </div>
+    <a mat-flat-button routerLink="/cotizaciones/nueva">
+      <mat-icon aria-hidden="true">request_quote</mat-icon>
+      <span>Nueva cotización</span>
+    </a>
+  </header>
+
+  @if (loadError()) {
+    <p class="message" role="alert">No se pudieron cargar las cotizaciones.</p>
+  } @else if (loading()) {
+    <p class="message">Cargando cotizaciones...</p>
+  } @else if (page().items.length === 0) {
+    <p class="message">No hay cotizaciones registradas.</p>
+  } @else {
+    <div class="rows" role="list" aria-label="Cotizaciones registradas">
+      @for (quotation of page().items; track quotation.id) {
+        <article class="row" role="listitem">
+          <div>
+            <h2>{{ quotation.quotationNumber ?? 'Borrador sin número' }}</h2>
+            <p>Revision {{ quotation.currentRevision }} · {{ quotation.status === 'DRAFT' ? 'Borrador' : 'Emitida' }}</p>
+          </div>
+          <span>Actualizada {{ quotation.updatedAt | date: 'dd/MMM/yyyy' }}</span>
+          <a mat-button [routerLink]="['/cotizaciones', quotation.id, 'editar']">
+            {{ quotation.status === 'DRAFT' ? 'Editar borrador' : 'Ver / crear nueva revisión' }}
+          </a>
+        </article>
+      }
+    </div>
+    <div class="pagination" aria-label="Paginacion">
+      <button mat-stroked-button type="button" (click)="previousPage()" [disabled]="page().page === 0">Anterior</button>
+      <span>Pagina {{ page().page + 1 }} de {{ page().totalPages }}</span>
+      <button mat-stroked-button type="button" (click)="nextPage()" [disabled]="page().page + 1 >= page().totalPages">
+        Siguiente
+      </button>
+    </div>
+  }
+</section>

@@ -19,13 +19,14 @@ describe('ProductCatalogPage', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    vi.restoreAllMocks();
   });
 
   it('renders product rows from the reusable catalog response', () => {
     const fixture = TestBed.createComponent(ProductCatalogPage);
 
     httpTesting.expectOne('/api/v1/product-families').flush([
-      { id: 'family-1', code: 'pasteles', displayName: 'Pasteles' },
+      { id: 'family-1', code: 'pasteles', displayName: 'Pasteles', sortOrder: 1, active: true },
     ]);
     httpTesting.expectOne((request) => request.url === '/api/v1/products').flush({
       items: [
@@ -35,6 +36,7 @@ describe('ProductCatalogPage', () => {
           familyId: 'family-1',
           familyDisplayName: 'Pasteles',
           active: true,
+          hasImage: false,
           updatedAt: '2026-08-09T12:00:00Z',
         },
       ],
@@ -51,5 +53,49 @@ describe('ProductCatalogPage', () => {
     expect(compiled.textContent).toContain('Pastel de vainilla');
     expect(compiled.textContent).toContain('Pasteles');
     expect(compiled.textContent).toContain('Activo');
+  });
+
+  it('shows a protected thumbnail for products with images and a KJG placeholder otherwise', () => {
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:product-1');
+    const fixture = TestBed.createComponent(ProductCatalogPage);
+
+    httpTesting.expectOne('/api/v1/product-families').flush([
+      { id: 'family-1', code: 'pasteles', displayName: 'Pasteles', sortOrder: 1, active: true },
+    ]);
+    httpTesting.expectOne((request) => request.url === '/api/v1/products').flush({
+      items: [
+        {
+          id: 'product-1',
+          name: 'Pastel con imagen',
+          familyId: 'family-1',
+          familyDisplayName: 'Pasteles',
+          active: true,
+          hasImage: true,
+          updatedAt: '2026-08-09T12:00:00Z',
+        },
+        {
+          id: 'product-2',
+          name: 'Pastel sin imagen',
+          familyId: 'family-1',
+          familyDisplayName: 'Pasteles',
+          active: true,
+          hasImage: false,
+          updatedAt: '2026-08-09T12:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+    });
+    httpTesting.expectOne('/api/v1/products/product-1/image')
+      .flush(new Blob(['image'], { type: 'image/png' }));
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(createUrl).toHaveBeenCalled();
+    expect(compiled.querySelector<HTMLImageElement>('.product-thumbnail img')?.src).toContain('blob:product-1');
+    expect(compiled.textContent).toContain('KJG');
   });
 });

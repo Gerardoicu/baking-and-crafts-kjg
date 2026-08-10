@@ -39,4 +39,16 @@ describe('ProductCatalogApi', () => {
     expect(request.request.params.get('size')).toBe('20');
     expect(request.request.params.get('sort')).toBe('NAME');
   });
+
+  it('loads product images through the protected API as blobs', () => {
+    api.productImage('product-1').subscribe((image) => {
+      expect(image.type).toBe('image/png');
+    });
+
+    const request = httpTesting.expectOne('/api/v1/products/product-1/image');
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['image'], { type: 'image/png' }));
+  });
 });

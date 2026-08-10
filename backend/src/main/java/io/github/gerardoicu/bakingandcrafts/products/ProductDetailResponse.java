@@ -1,6 +1,7 @@
 package io.github.gerardoicu.bakingandcrafts.products;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record ProductDetailResponse(
@@ -11,10 +12,16 @@ public record ProductDetailResponse(
 	String description,
 	boolean active,
 	Instant createdAt,
-	Instant updatedAt
+	Instant updatedAt,
+	ProductImageMetadataResponse image,
+	List<ProductPresentationResponse> presentations
 ) {
 
-	static ProductDetailResponse from(Product product) {
+	static ProductDetailResponse from(
+		Product product,
+		ProductImageMetadataResponse image,
+		List<ProductPresentationResponse> presentations
+	) {
 		return new ProductDetailResponse(
 			product.id(),
 			product.name(),
@@ -23,7 +30,9 @@ public record ProductDetailResponse(
 			product.description(),
 			product.active(),
 			product.createdAt(),
-			product.updatedAt()
+			product.updatedAt(),
+			image,
+			presentations
 		);
 	}
 }
