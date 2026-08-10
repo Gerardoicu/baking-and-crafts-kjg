@@ -22,10 +22,12 @@ interface ProductRepository extends JpaRepository<Product, UUID> {
 			family.id,
 			family.displayName,
 			product.active,
-			product.updatedAt
+			product.updatedAt,
+			case when image.id is null then false else true end
 		)
 		from Product product
 		join product.family family
+		left join ProductImage image on image.product = product
 		where (:search = '' or product.normalizedName like concat('%', :search, '%'))
 			and (:familyId is null or family.id = :familyId)
 			and (:active is null or product.active = :active)

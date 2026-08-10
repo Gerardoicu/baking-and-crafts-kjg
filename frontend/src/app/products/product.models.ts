@@ -5,6 +5,8 @@ export interface ProductFamilyResponse {
   id: string;
   code: string;
   displayName: string;
+  sortOrder: number;
+  active: boolean;
 }
 
 export interface ProductSummaryResponse {
@@ -13,11 +15,14 @@ export interface ProductSummaryResponse {
   familyId: string;
   familyDisplayName: string;
   active: boolean;
+  hasImage: boolean;
   updatedAt: string;
 }
 
 export interface ProductDetailResponse extends ProductSummaryResponse {
   description: string | null;
+  image: ProductImageMetadataResponse | null;
+  presentations: readonly ProductPresentationResponse[];
 }
 
 export interface ProductCatalogPageResponse {
@@ -32,4 +37,28 @@ export interface ProductSaveRequest {
   familyId: string;
   name: string;
   description: string | null;
+}
+
+export interface ProductFamilySaveRequest {
+  displayName: string;
+  sortOrder: number;
+}
+
+export interface ProductPresentationRequest {
+  label: string;
+  currentPrice: number;
+}
+
+export interface ProductPresentationResponse {
+  id: string;
+  label: string;
+  currentPrice: number;
+  active: boolean;
+}
+
+export interface ProductImageMetadataResponse {
+  id: string;
+  contentType: string;
+  originalFilename: string;
+  sizeBytes: number;
 }

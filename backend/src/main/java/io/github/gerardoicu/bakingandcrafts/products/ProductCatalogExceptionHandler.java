@@ -44,6 +44,15 @@ class ProductCatalogExceptionHandler {
 			case PRODUCT_NOT_FOUND -> "Product not found";
 			case PRODUCT_FAMILY_NOT_FOUND -> "Product family not found";
 			case PRODUCT_NAME_CONFLICT -> "Product name conflict";
+			case PRODUCT_FAMILY_NAME_CONFLICT -> "Product family name conflict";
+			case PRODUCT_FAMILY_ALREADY_ACTIVE -> "Product family already active";
+			case PRODUCT_FAMILY_ALREADY_INACTIVE -> "Product family already inactive";
+			case PRODUCT_PRESENTATION_NOT_FOUND -> "Product presentation not found";
+			case PRODUCT_PRESENTATION_NAME_CONFLICT -> "Product presentation name conflict";
+			case PRODUCT_PRESENTATION_ALREADY_ACTIVE -> "Product presentation already active";
+			case PRODUCT_PRESENTATION_ALREADY_INACTIVE -> "Product presentation already inactive";
+			case PRODUCT_IMAGE_INVALID -> "Product image invalid";
+			case PRODUCT_IMAGE_NOT_FOUND -> "Product image not found";
 			case PRODUCT_ALREADY_ACTIVE -> "Product already active";
 			case PRODUCT_ALREADY_INACTIVE -> "Product already inactive";
 		};

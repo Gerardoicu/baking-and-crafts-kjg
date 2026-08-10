@@ -6,7 +6,11 @@ import {
   ProductActiveState,
   ProductCatalogPageResponse,
   ProductDetailResponse,
+  ProductFamilySaveRequest,
   ProductFamilyResponse,
+  ProductImageMetadataResponse,
+  ProductPresentationRequest,
+  ProductPresentationResponse,
   ProductSaveRequest,
   ProductSort,
 } from './product.models';
@@ -26,6 +30,22 @@ export class ProductCatalogApi {
 
   listFamilies(): Observable<readonly ProductFamilyResponse[]> {
     return this.http.get<readonly ProductFamilyResponse[]>('/api/v1/product-families');
+  }
+
+  createFamily(request: ProductFamilySaveRequest): Observable<ProductFamilyResponse> {
+    return this.http.post<ProductFamilyResponse>('/api/v1/product-families', request);
+  }
+
+  updateFamily(id: string, request: ProductFamilySaveRequest): Observable<ProductFamilyResponse> {
+    return this.http.put<ProductFamilyResponse>(`/api/v1/product-families/${id}`, request);
+  }
+
+  deactivateFamily(id: string): Observable<ProductFamilyResponse> {
+    return this.http.post<ProductFamilyResponse>(`/api/v1/product-families/${id}/deactivate`, {});
+  }
+
+  reactivateFamily(id: string): Observable<ProductFamilyResponse> {
+    return this.http.post<ProductFamilyResponse>(`/api/v1/product-families/${id}/reactivate`, {});
   }
 
   listProducts(query: ProductCatalogQuery): Observable<ProductCatalogPageResponse> {
@@ -63,5 +83,48 @@ export class ProductCatalogApi {
 
   reactivateProduct(id: string): Observable<ProductDetailResponse> {
     return this.http.post<ProductDetailResponse>(`/api/v1/products/${id}/reactivate`, {});
+  }
+
+  createPresentation(productId: string, request: ProductPresentationRequest): Observable<ProductPresentationResponse> {
+    return this.http.post<ProductPresentationResponse>(`/api/v1/products/${productId}/presentations`, request);
+  }
+
+  updatePresentation(
+    productId: string,
+    presentationId: string,
+    request: ProductPresentationRequest,
+  ): Observable<ProductPresentationResponse> {
+    return this.http.put<ProductPresentationResponse>(
+      `/api/v1/products/${productId}/presentations/${presentationId}`,
+      request,
+    );
+  }
+
+  deactivatePresentation(productId: string, presentationId: string): Observable<ProductPresentationResponse> {
+    return this.http.post<ProductPresentationResponse>(
+      `/api/v1/products/${productId}/presentations/${presentationId}/deactivate`,
+      {},
+    );
+  }
+
+  reactivatePresentation(productId: string, presentationId: string): Observable<ProductPresentationResponse> {
+    return this.http.post<ProductPresentationResponse>(
+      `/api/v1/products/${productId}/presentations/${presentationId}/reactivate`,
+      {},
+    );
+  }
+
+  uploadImage(productId: string, file: File): Observable<ProductImageMetadataResponse> {
+    const formData = new FormData();
+    formData.set('file', file);
+    return this.http.put<ProductImageMetadataResponse>(`/api/v1/products/${productId}/image`, formData);
+  }
+
+  productImage(productId: string): Observable<Blob> {
+    return this.http.get(`/api/v1/products/${productId}/image`, { responseType: 'blob' });
+  }
+
+  deleteImage(productId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/products/${productId}/image`);
   }
 }

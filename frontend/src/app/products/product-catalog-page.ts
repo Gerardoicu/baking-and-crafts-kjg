@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, finalize, forkJoin } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, forkJoin, of } from 'rxjs';
 
 import { ProductCatalogApi } from './product-catalog-api';
 import {
@@ -51,10 +51,13 @@ export class ProductCatalogPage {
   protected readonly sortControl = new FormControl<ProductSort>('NAME', { nonNullable: true });
   protected readonly families = signal<readonly ProductFamilyResponse[]>([]);
   protected readonly page = signal<ProductCatalogPageResponse>(INITIAL_PAGE);
+  protected readonly thumbnailUrls = signal<Record<string, string>>({});
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.revokeThumbnails());
+
     forkJoin({
       families: this.api.listFamilies(),
       products: this.api.listProducts(this.query()),
@@ -65,6 +68,7 @@ export class ProductCatalogPage {
       next: ({ families, products }) => {
         this.families.set(families);
         this.page.set(products);
+        this.loadThumbnails(products.items);
       },
       error: () => {
         this.loadError.set(true);
@@ -109,9 +113,41 @@ export class ProductCatalogPage {
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: (products) => this.page.set(products),
+      next: (products) => {
+        this.page.set(products);
+        this.loadThumbnails(products.items);
+      },
       error: () => this.loadError.set(true),
     });
+  }
+
+  protected thumbnailUrl(productId: string): string | null {
+    return this.thumbnailUrls()[productId] ?? null;
+  }
+
+  private loadThumbnails(products: ProductCatalogPageResponse['items']): void {
+    this.revokeThumbnails();
+    const productsWithImages = products.filter((product) => product.hasImage);
+    if (productsWithImages.length === 0) {
+      this.thumbnailUrls.set({});
+      return;
+    }
+    forkJoin(productsWithImages.map((product) => this.api.productImage(product.id).pipe(
+      catchError(() => of(null)),
+    ))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((images) => {
+      const urls: Record<string, string> = {};
+      images.forEach((image, index) => {
+        if (image !== null) {
+          urls[productsWithImages[index].id] = URL.createObjectURL(image);
+        }
+      });
+      this.thumbnailUrls.set(urls);
+    });
+  }
+
+  private revokeThumbnails(): void {
+    Object.values(this.thumbnailUrls()).forEach((url) => URL.revokeObjectURL(url));
+    this.thumbnailUrls.set({});
   }
 
   private query(page = 0) {

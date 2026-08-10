@@ -47,8 +47,10 @@ describe('application navigation', () => {
       (section) => section.availability === 'comingSoon',
     );
 
-    expect(unfinishedSections.length).toBe(APPLICATION_SECTIONS.length - 2);
+    expect(unfinishedSections.length).toBe(APPLICATION_SECTIONS.length - 4);
     expect(findApplicationSection('products').availability).toBe('available');
+    expect(findApplicationSection('quotes').availability).toBe('available');
+    expect(findApplicationSection('customers').availability).toBe('available');
     expect(unfinishedSections.every((section) => section.description.length > 24)).toBe(true);
     expect(findApplicationSection('customers').label).toBe('Clientes');
   });

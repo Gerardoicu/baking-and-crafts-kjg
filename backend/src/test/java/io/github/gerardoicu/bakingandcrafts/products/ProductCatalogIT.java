@@ -29,8 +29,16 @@ class ProductCatalogIT {
 	@Autowired
 	private ProductRepository products;
 
+	@Autowired
+	private ProductPresentationRepository presentations;
+
+	@Autowired
+	private ProductImageRepository images;
+
 	@BeforeEach
 	void cleanProducts() {
+		images.deleteAll();
+		presentations.deleteAll();
 		products.deleteAll();
 	}
 

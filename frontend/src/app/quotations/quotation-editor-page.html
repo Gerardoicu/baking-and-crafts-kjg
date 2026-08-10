@@ -1,0 +1,160 @@
+<section class="quotation-editor" aria-labelledby="quotation-editor-title">
+  <header>
+    <a routerLink="/cotizaciones">Volver a cotizaciones</a>
+    <h1 id="quotation-editor-title">{{ isEditing ? 'Cotización' : 'Nueva cotización' }}</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="message">Cargando cotización...</p>
+  } @else {
+    @if (isIssued()) {
+      <section class="panel" aria-labelledby="issued-title">
+        <h2 id="issued-title">Cotización emitida</h2>
+        <p>Esta cotización ya fue emitida y no se puede modificar directamente.</p>
+        <button mat-flat-button type="button" (click)="newRevision()">
+          <mat-icon aria-hidden="true">edit_document</mat-icon>
+          <span>Crear nueva revisión</span>
+        </button>
+      </section>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="saveDraft()" novalidate>
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Cliente</mat-label>
+            <mat-select formControlName="clientId">
+              @for (client of clientsPage(); track client.id) {
+                <mat-option [value]="client.id">{{ client.name }} - {{ client.phone }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.clientId.hasError('required')) {
+              <mat-error>Selecciona un cliente activo.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Vigencia en días</mat-label>
+            <input matInput type="number" min="1" formControlName="validityDays" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Anticipo requerido (%)</mat-label>
+            <input matInput type="number" min="0" max="100" formControlName="depositPercent" />
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Notas para cliente</mat-label>
+          <textarea matInput formControlName="notes" rows="3" maxlength="1000"></textarea>
+        </mat-form-field>
+
+        <section class="panel" aria-labelledby="line-title">
+          <h2 id="line-title">Productos cotizados</h2>
+          <div class="line-form" [formGroup]="lineForm">
+            <mat-form-field appearance="outline">
+              <mat-label>Producto</mat-label>
+              <mat-select formControlName="productId" (selectionChange)="loadProduct()">
+                @for (product of productsPage(); track product.id) {
+                  <mat-option [value]="product.id">{{ product.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Presentación</mat-label>
+              <mat-select formControlName="presentationId">
+                @for (presentation of selectedProduct()?.presentations ?? []; track presentation.id) {
+                  @if (presentation.active) {
+                    <mat-option [value]="presentation.id">
+                      {{ presentation.label }} - {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+                    </mat-option>
+                  }
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Cantidad</mat-label>
+              <input matInput type="number" min="1" formControlName="quantity" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Nota personalizada</mat-label>
+              <input matInput formControlName="customizationNote" maxlength="500" />
+            </mat-form-field>
+
+            <button mat-stroked-button type="button" (click)="addLine()">Agregar línea</button>
+          </div>
+
+          @if (lines().length === 0) {
+            <p>No hay productos en el borrador.</p>
+          } @else {
+            <div class="line-list" role="list" aria-label="Líneas de cotización">
+              @for (line of lines(); track $index; let index = $index) {
+                <div class="line-row" role="listitem">
+                  <span>{{ line.productName }} - {{ line.presentationLabel }}</span>
+                  <span>{{ line.quantity }} pza.</span>
+                  <span>{{ line.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                  <span>{{ line.currentPrice * line.quantity | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                  <button mat-button type="button" (click)="removeLine(index)">Quitar</button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>Guardar borrador</span>
+          </button>
+          <button mat-stroked-button type="button" (click)="issue()">
+            <mat-icon aria-hidden="true">task_alt</mat-icon>
+            <span>Emitir cotización</span>
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (saveError()) {
+      <p class="error" role="alert">No se pudo completar la acción.</p>
+    }
+    @if (actionMessage()) {
+      <p class="message" role="status">{{ actionMessage() }}</p>
+    }
+
+    @if (quotation(); as current) {
+      <section class="panel" aria-labelledby="versions-title">
+        <h2 id="versions-title">Versiones emitidas</h2>
+        @if (current.versions.length === 0) {
+          <p>Aún no hay versiones emitidas.</p>
+        } @else {
+          <div class="version-list" role="list" aria-label="Versiones de cotización">
+            @for (version of current.versions; track version.id) {
+              <article class="version-row" role="listitem">
+                <div>
+                  <h3>{{ version.quotationNumber }} Rev. {{ version.revision }}</h3>
+                  <p>Vence {{ version.expiresOn | date: 'dd/MMM/yyyy' }} · Total {{ version.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</p>
+                  <p>Anticipo {{ version.requiredDeposit | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</p>
+                </div>
+                <button mat-button type="button" (click)="downloadPdf(version.id, version.quotationNumber, version.revision)">Descargar PDF</button>
+                <button mat-button type="button" (click)="prepareShare(version.id)">WhatsApp</button>
+              </article>
+            }
+          </div>
+        }
+        @if (downloadError()) {
+          <p class="error" role="alert">No se pudo descargar el PDF. Vuelve a iniciar sesión e inténtalo de nuevo.</p>
+        }
+      </section>
+    }
+
+    @if (share(); as preparedShare) {
+      <section class="panel" aria-labelledby="share-title">
+        <h2 id="share-title">Compartir por WhatsApp</h2>
+        <p>{{ preparedShare.message }}</p>
+        <p>{{ preparedShare.fallbackInstruction }}</p>
+        <a mat-flat-button [href]="preparedShare.whatsappUrl" target="_blank" rel="noopener">Abrir WhatsApp</a>
+      </section>
+    }
+  }
+</section>
