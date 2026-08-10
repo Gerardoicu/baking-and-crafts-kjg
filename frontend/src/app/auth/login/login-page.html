@@ -1,0 +1,40 @@
+<section class="login-page" aria-labelledby="login-title">
+  <div class="login-panel">
+    <p class="login-eyebrow">Acceso administrativo</p>
+    <h1 id="login-title">Iniciar sesión</h1>
+    <p class="login-intro">
+      Entra para administrar el catálogo interno de productos de KJG.
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Correo electrónico</mat-label>
+        <input matInput type="email" autocomplete="email" formControlName="email" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>El correo es obligatorio.</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>Escribe un correo válido.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput type="password" autocomplete="current-password" formControlName="password" />
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>La contraseña es obligatoria.</mat-error>
+        }
+      </mat-form-field>
+
+      @if (loginError()) {
+        <p class="login-error" role="alert">No pudimos iniciar sesión con esos datos.</p>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="submitting()">
+        <mat-icon aria-hidden="true">login</mat-icon>
+        <span>Entrar</span>
+      </button>
+    </form>
+
+    <a routerLink="/">Volver al inicio</a>
+  </div>
+</section>

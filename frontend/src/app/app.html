@@ -28,6 +28,20 @@
       </button>
 
       <span class="toolbar-title">{{ applicationName }}</span>
+
+      <span class="toolbar-spacer" aria-hidden="true"></span>
+
+      @if (isAuthenticated()) {
+        <button mat-button type="button" class="session-action" (click)="logout()">
+          <mat-icon aria-hidden="true">logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      } @else {
+        <a mat-button class="session-action" routerLink="/iniciar-sesion">
+          <mat-icon aria-hidden="true">login</mat-icon>
+          <span>Iniciar sesión</span>
+        </a>
+      }
     </mat-toolbar>
 
     <main id="main-content" class="content-stage" tabindex="-1">
@@ -58,6 +72,20 @@
     </div>
 
     <ng-container *ngTemplateOutlet="navigationTemplate" />
+
+    <div class="mobile-session-actions">
+      @if (isAuthenticated()) {
+        <button mat-stroked-button type="button" (click)="logout()">
+          <mat-icon aria-hidden="true">logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      } @else {
+        <a mat-stroked-button routerLink="/iniciar-sesion" (click)="closeMobileNavigation()">
+          <mat-icon aria-hidden="true">login</mat-icon>
+          <span>Iniciar sesión</span>
+        </a>
+      }
+    </div>
   </aside>
 }
 

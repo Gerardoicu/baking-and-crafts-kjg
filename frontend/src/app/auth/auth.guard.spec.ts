@@ -24,6 +24,7 @@ describe('auth guards', () => {
       providers: [
         provideRouter([
           { path: '', component: EmptyRouteComponent },
+          { path: 'iniciar-sesion', component: EmptyRouteComponent },
           { path: 'protected', component: EmptyRouteComponent, canActivate: [authGuard] },
           { path: 'admin', component: EmptyRouteComponent, canActivate: [roleGuard(ApplicationRole.ADMIN)] }
         ]),
@@ -45,7 +46,7 @@ describe('auth guards', () => {
     const result = await router.navigateByUrl('/protected');
 
     expect(result).toBe(true);
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/iniciar-sesion?returnUrl=%2Fprotected');
   });
 
   it('allows authenticated users through the auth guard', async () => {
@@ -63,13 +64,21 @@ describe('auth guards', () => {
     const denied = await router.navigateByUrl('/admin');
 
     expect(denied).toBe(true);
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/iniciar-sesion?returnUrl=%2Fadmin');
 
     authenticate([ApplicationRole.ADMIN]);
     const allowed = await router.navigateByUrl('/admin');
 
     expect(allowed).toBe(true);
     expect(router.url).toBe('/admin');
+  });
+
+  it('uses a safe internal return URL for login redirects', async () => {
+    await router.navigateByUrl('/iniciar-sesion?returnUrl=https:%2F%2Fevil.example');
+    const result = await router.navigateByUrl('/protected');
+
+    expect(result).toBe(true);
+    expect(router.url).toBe('/iniciar-sesion?returnUrl=%2Fprotected');
   });
 
   function authenticate(roles: readonly ApplicationRole[]): void {

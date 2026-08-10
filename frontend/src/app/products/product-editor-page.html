@@ -1,0 +1,49 @@
+<section class="product-editor" aria-labelledby="product-editor-title">
+  <header>
+    <a routerLink="/productos">Volver a productos</a>
+    <h1 id="product-editor-title">{{ isEditing ? 'Editar producto' : 'Nuevo producto' }}</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="editor-message">Cargando producto...</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Familia</mat-label>
+        <mat-select formControlName="familyId">
+          @for (family of families(); track family.id) {
+            <mat-option [value]="family.id">{{ family.displayName }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.familyId.hasError('required')) {
+          <mat-error>Selecciona una familia.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="name" maxlength="120" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>El nombre es obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Descripción</mat-label>
+        <textarea matInput formControlName="description" rows="5" maxlength="1000"></textarea>
+      </mat-form-field>
+
+      @if (saveError()) {
+        <p class="editor-error" role="alert">No se pudo guardar el producto.</p>
+      }
+
+      <div class="editor-actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          <mat-icon aria-hidden="true">save</mat-icon>
+          <span>Guardar</span>
+        </button>
+        <a mat-button routerLink="/productos">Cancelar</a>
+      </div>
+    </form>
+  }
+</section>

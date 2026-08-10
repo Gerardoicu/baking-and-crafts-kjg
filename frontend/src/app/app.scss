@@ -124,7 +124,6 @@
 
 .navigation-link:focus-visible {
   outline: 3px solid var(--kjg-focus-ring);
-  outline-offset: 2px;
 }
 
 .navigation-link--active {
@@ -150,12 +149,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  gap: 10px;
   padding-inline: 28px;
   border-bottom: 1px solid var(--kjg-border-soft);
   background: var(--kjg-toolbar-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-title-medium);
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
 }
 
 .menu-button {
@@ -233,6 +234,22 @@
     overflow-x: clip;
   }
 
+  .toolbar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-toolbar .session-action span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .mobile-backdrop {
     position: fixed;
     inset: 0;
@@ -251,11 +268,5 @@
     max-width: 100%;
     padding: 22px 16px;
     overflow-y: auto;
-    transform: translateX(-100%);
-    transition: transform 160ms ease;
-  }
-
-  .mobile-drawer--open {
-    transform: translateX(0);
   }
 }

@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { AuthService } from './auth/auth.service';
 import { APPLICATION_NAVIGATION_GROUPS } from './shell/application-navigation';
 
 const APPLICATION_NAME = 'Agenda KJG' as const;
@@ -25,10 +26,14 @@ const BUSINESS_DISPLAY_NAME = 'KJG Repostería y Manualidades' as const;
   styleUrl: './app.scss',
 })
 export class App {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
   protected readonly applicationName = APPLICATION_NAME;
   protected readonly businessDisplayName = BUSINESS_DISPLAY_NAME;
   protected readonly navigationGroups = APPLICATION_NAVIGATION_GROUPS;
   protected readonly mobileNavigationOpen = signal(false);
+  protected readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
 
   protected openMobileNavigation(): void {
     this.mobileNavigationOpen.set(true);
@@ -36,5 +41,12 @@ export class App {
 
   protected closeMobileNavigation(): void {
     this.mobileNavigationOpen.set(false);
+  }
+
+  protected logout(): void {
+    this.closeMobileNavigation();
+    this.authService.logout().subscribe(() => {
+      void this.router.navigateByUrl('/');
+    });
   }
 }

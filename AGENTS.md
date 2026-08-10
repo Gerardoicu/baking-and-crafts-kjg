@@ -149,3 +149,17 @@
     and validation-only until deployment is approved.
 89. Keep this file at or below 200 lines by consolidating rules rather than
     appending duplicates.
+
+## Validation Discipline
+
+Use existing project commands and the simplest available validation path.
+
+Do not create custom test harnesses, temporary servers, browser automation, CDP scripts, or alternative validation infrastructure unless the approved ticket explicitly requires it.
+
+Attempt a failing validation at most twice, using materially different evidence-based corrections. After two failures, stop and report the blocker.
+
+Do not rerun validations that already passed unless directly affected source or configuration changed.
+
+If visual tooling is unavailable, report visual review as a manual follow-up. Do not invent automation to replace it.
+
+Do not expand implementation scope merely to complete optional validation. Prefer an honest incomplete-validation report over speculative tooling.

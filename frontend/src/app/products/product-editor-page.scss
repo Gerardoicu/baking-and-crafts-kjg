@@ -1,0 +1,54 @@
+.product-editor {
+  display: grid;
+  gap: 22px;
+  max-width: 720px;
+}
+
+header {
+  display: grid;
+  gap: 10px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-headline-medium);
+}
+
+a {
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--kjg-border-soft);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.editor-message,
+.editor-error {
+  margin: 0;
+}
+
+.editor-message {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.editor-error {
+  color: var(--mat-sys-error);
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.editor-actions mat-icon {
+  margin-inline-end: 6px;
+}

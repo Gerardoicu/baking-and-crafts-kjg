@@ -1,0 +1,63 @@
+.login-page {
+  display: grid;
+  min-height: calc(100dvh - 136px);
+  place-items: center;
+}
+
+.login-panel {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid var(--kjg-border-soft);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-low);
+  box-shadow: var(--kjg-elevation-subtle);
+}
+
+.login-eyebrow {
+  margin: 0 0 8px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}
+
+h1 {
+  margin: 0;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-headline-medium);
+}
+
+.login-intro {
+  margin: 10px 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+button {
+  justify-self: start;
+}
+
+button mat-icon {
+  margin-inline-end: 6px;
+}
+
+.login-error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}
+
+a {
+  display: inline-block;
+  margin-top: 22px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--kjg-focus-ring);
+  outline-offset: 3px;
+}

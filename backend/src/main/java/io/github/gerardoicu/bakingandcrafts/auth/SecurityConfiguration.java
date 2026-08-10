@@ -46,9 +46,13 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 @Configuration
 @EnableMethodSecurity
 @EnableConfigurationProperties(AuthProperties.class)
-class SecurityConfiguration {
+public class SecurityConfiguration {
 
 	private static final String ADMIN_CHECK_ENDPOINT = "/api/v1/auth/admin-check";
+
+	private static final String PRODUCT_ENDPOINTS = "/api/v1/products/**";
+
+	private static final String PRODUCT_FAMILY_ENDPOINTS = "/api/v1/product-families/**";
 
 	private static final String HMAC_SHA_256_JCA_ALGORITHM = "HmacSHA256";
 
@@ -76,6 +80,7 @@ class SecurityConfiguration {
 				.requestMatchers("/api/v1/health").permitAll()
 				.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
 				.requestMatchers(ADMIN_CHECK_ENDPOINT).hasRole(ApplicationRole.ADMIN.name())
+				.requestMatchers(PRODUCT_ENDPOINTS, PRODUCT_FAMILY_ENDPOINTS).hasRole(ApplicationRole.ADMIN.name())
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
