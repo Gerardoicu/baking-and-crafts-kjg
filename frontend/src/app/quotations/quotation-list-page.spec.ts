@@ -135,6 +135,45 @@ describe('QuotationListPage', () => {
     expect(click).toHaveBeenCalled();
   });
 
+  it('keeps PDF and WhatsApp actions visible and resolves the latest version when summary metadata is incomplete', () => {
+    const fixture = TestBed.createComponent(QuotationListPage);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pdf');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const incomplete = {
+      ...issuedQuotation(),
+      latestIssuedVersionId: null,
+      latestIssuedRevision: null,
+      latestIssuedAt: null,
+    };
+    httpTesting.expectOne((request) => request.url === '/api/v1/quotations').flush({
+      items: [incomplete],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Descargar PDF');
+    expect(text).toContain('WhatsApp');
+
+    const click = vi.fn();
+    vi.spyOn(document, 'createElement').mockReturnValue({ href: '', download: '', click } as unknown as HTMLAnchorElement);
+
+    fixture.componentInstance['downloadPdf'](incomplete);
+
+    const detail = httpTesting.expectOne('/api/v1/quotations/issued-1');
+    expect(detail.request.method).toBe('GET');
+    detail.flush(issuedQuotationDetail());
+    const pdf = httpTesting.expectOne('/api/v1/quotations/issued-1/versions/version-1/pdf');
+    expect(pdf.request.method).toBe('GET');
+    pdf.flush(new Blob(['pdf'], { type: 'application/pdf' }));
+
+    expect(createUrl).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+  });
+
   it('creates a new version and navigates to the editable draft', () => {
     const fixture = TestBed.createComponent(QuotationListPage);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -171,4 +210,35 @@ function issuedQuotation() {
     latestIssuedAt: '2026-08-11T12:00:00Z',
     total: 450,
   } as const;
+}
+
+function issuedQuotationDetail() {
+  return {
+    id: 'issued-1',
+    quotationNumber: 'COT-2026-000001',
+    status: 'ISSUED',
+    currentRevision: 2,
+    clientId: 'client-2',
+    validityDays: 5,
+    depositPercent: 50,
+    notes: null,
+    draftLines: [],
+    versions: [
+      {
+        id: 'version-1',
+        quotationNumber: 'COT-2026-000001',
+        revision: 2,
+        issuedAt: '2026-08-11T12:00:00Z',
+        expiresOn: '2026-08-16',
+        clientName: 'Cliente expedida',
+        clientPhone: '55 3333 4444',
+        depositPercent: 50,
+        subtotal: 450,
+        total: 450,
+        depositAmount: 225,
+        notes: null,
+        lines: [],
+      },
+    ],
+  };
 }

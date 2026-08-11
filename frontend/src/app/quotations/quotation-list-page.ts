@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, map, of, switchMap } from 'rxjs';
 
 import { QuotationApi } from './quotation-api';
-import { QuotationPageResponse, QuotationSummaryResponse } from './quotation.models';
+import { QuotationPageResponse, QuotationSummaryResponse, QuotationVersionResponse } from './quotation.models';
 import { LoadingIndicator } from '../shell/loading-indicator';
 
 const INITIAL_PAGE: QuotationPageResponse = {
@@ -64,11 +64,9 @@ export class QuotationListPage {
   }
 
   protected downloadPdf(quotation: QuotationSummaryResponse): void {
-    if (quotation.quotationNumber === null || quotation.latestIssuedVersionId === null || quotation.latestIssuedRevision === null) {
-      return;
-    }
     this.actionError.set(false);
-    this.api.downloadPdf(quotation.id, quotation.latestIssuedVersionId, quotation.quotationNumber, quotation.latestIssuedRevision).pipe(
+    this.latestIssuedVersion(quotation).pipe(
+      switchMap((version) => this.api.downloadPdf(quotation.id, version.id, version.quotationNumber, version.revision)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (download) => {
@@ -84,11 +82,9 @@ export class QuotationListPage {
   }
 
   protected shareByWhatsApp(quotation: QuotationSummaryResponse): void {
-    if (quotation.latestIssuedVersionId === null) {
-      return;
-    }
     this.actionError.set(false);
-    this.api.share(quotation.id, quotation.latestIssuedVersionId).pipe(
+    this.latestIssuedVersion(quotation).pipe(
+      switchMap((version) => this.api.share(quotation.id, version.id)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (share) => openExternalUrl(share.whatsappUrl),
@@ -115,6 +111,31 @@ export class QuotationListPage {
       error: () => this.loadError.set(true),
     });
   }
+
+  private latestIssuedVersion(quotation: QuotationSummaryResponse) {
+    if (
+      quotation.latestIssuedVersionId !== null &&
+      quotation.quotationNumber !== null &&
+      quotation.latestIssuedRevision !== null
+    ) {
+      return of({
+        id: quotation.latestIssuedVersionId,
+        quotationNumber: quotation.quotationNumber,
+        revision: quotation.latestIssuedRevision,
+      });
+    }
+
+    return this.api.findQuotation(quotation.id).pipe(
+      map((detail) => latestVersion(detail.versions)),
+    );
+  }
+}
+
+function latestVersion(versions: readonly QuotationVersionResponse[]) {
+  if (versions.length === 0) {
+    throw new Error('Issued quotation does not have an issued version.');
+  }
+  return [...versions].sort((left, right) => right.revision - left.revision)[0];
 }
 
 function openExternalUrl(url: string): void {

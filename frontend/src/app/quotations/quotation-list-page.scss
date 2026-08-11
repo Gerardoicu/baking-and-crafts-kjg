@@ -86,8 +86,8 @@ h2 {
 }
 
 .row-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, max-content));
   gap: 8px;
   align-items: center;
   justify-content: end;
@@ -96,6 +96,33 @@ h2 {
 .row-actions a,
 .row-actions button {
   min-height: 44px;
+}
+
+.row-actions .quotation-chip-action,
+.row-actions .quotation-chip-action .mdc-button__label,
+.row-actions .quotation-chip-action span,
+.row-actions .quotation-chip-action mat-icon {
+  color: var(--mat-sys-on-primary-container) !important;
+}
+
+.row-actions .quotation-chip-action {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--mat-sys-primary-container);
+  box-shadow: none;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.row-actions .quotation-chip-action:hover {
+  border-color: var(--kjg-brand-primary-berry);
+}
+
+.page-header .kjg-button-primary,
+.page-header .kjg-button-primary .mdc-button__label,
+.page-header .kjg-button-primary span,
+.page-header .kjg-button-primary mat-icon {
+  color: white !important;
 }
 
 .new-quotation-label {
@@ -137,5 +164,9 @@ h2 {
   .row-actions,
   .pagination {
     justify-content: start;
+  }
+
+  .row-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

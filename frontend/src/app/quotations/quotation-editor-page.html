@@ -54,105 +54,132 @@
         <section class="panel" aria-labelledby="line-title">
           <h2 id="line-title">Productos cotizados</h2>
           <div class="line-form" [formGroup]="lineForm">
-            <div class="product-control">
-              <mat-form-field appearance="outline">
-                <mat-label>Producto</mat-label>
-                <mat-select formControlName="productId" (selectionChange)="loadProduct()">
-                  @for (product of productsPage(); track product.id) {
-                    <mat-option [value]="product.id">{{ product.name }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              <div class="line-selector-actions" aria-label="Acciones de producto">
-                <button
-                  mat-icon-button
-                  class="kjg-button-primary"
-                  type="button"
-                  aria-label="Crear producto"
-                  matTooltip="Crear producto"
-                  (click)="createLineProduct()"
-                >
-                  <mat-icon aria-hidden="true">add</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  class="kjg-button-edit"
-                  type="button"
-                  aria-label="Editar producto seleccionado"
-                  matTooltip="Editar producto"
-                  [disabled]="lineForm.controls.productId.value === ''"
-                  (click)="editLineProduct()"
-                >
-                  <mat-icon aria-hidden="true">edit</mat-icon>
-                </button>
-              </div>
-            </div>
-
-            @if (selectedProduct() !== null) {
-              <div class="presentation-control">
-                <mat-form-field appearance="outline">
-                  <mat-label>Presentación</mat-label>
-                  <mat-select formControlName="presentationId">
-                    @for (presentation of selectedProduct()?.presentations ?? []; track presentation.id) {
-                      @if (presentation.active) {
-                        <mat-option [value]="presentation.id">
-                          {{ presentation.label }} -
-                          {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
-                        </mat-option>
-                      }
-                    }
-                  </mat-select>
-                </mat-form-field>
-
-                <div class="line-selector-actions" aria-label="Acciones de presentación">
+            <div class="line-main-fields">
+              <div class="product-control">
+                <div class="line-selector-actions" aria-label="Acciones de producto">
                   <button
                     mat-icon-button
                     class="kjg-button-primary"
                     type="button"
-                    aria-label="Crear presentación para el producto seleccionado"
-                    matTooltip="Crear presentación"
-                    (click)="createLinePresentation()"
+                    aria-label="Crear producto"
+                    matTooltip="Crear producto"
+                    (click)="createLineProduct()"
                   >
                     <mat-icon aria-hidden="true">add</mat-icon>
                   </button>
-                  <button
-                    mat-icon-button
-                    class="kjg-button-edit"
-                    type="button"
-                    aria-label="Editar presentación seleccionada"
-                    matTooltip="Editar presentación"
-                    [disabled]="selectedLinePresentation() === null"
-                    (click)="editLinePresentation()"
-                  >
-                    <mat-icon aria-hidden="true">edit</mat-icon>
-                  </button>
+                  @if (lineForm.controls.productId.value !== '') {
+                    <button
+                      mat-icon-button
+                      class="kjg-button-primary"
+                      type="button"
+                      aria-label="Editar producto seleccionado"
+                      matTooltip="Editar producto"
+                      (click)="editLineProduct()"
+                    >
+                      <mat-icon aria-hidden="true">edit</mat-icon>
+                    </button>
+                  }
                 </div>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Producto</mat-label>
+                  <mat-select formControlName="productId" (selectionChange)="loadProduct()">
+                    @for (product of productsPage(); track product.id) {
+                      <mat-option [value]="product.id">{{ product.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               </div>
-            }
 
-            <mat-form-field appearance="outline">
-              <mat-label>Cantidad</mat-label>
-              <input matInput type="number" min="1" formControlName="quantity" />
-            </mat-form-field>
+              @if (selectedProduct() !== null) {
+                <div class="presentation-control">
+                  <div class="line-selector-actions" aria-label="Acciones de presentación">
+                    <button
+                      mat-icon-button
+                      class="kjg-button-primary"
+                      type="button"
+                      aria-label="Crear presentación para el producto seleccionado"
+                      matTooltip="Crear presentación"
+                      (click)="createLinePresentation()"
+                    >
+                      <mat-icon aria-hidden="true">add</mat-icon>
+                    </button>
+                    @if (selectedLinePresentation() !== null) {
+                      <button
+                        mat-icon-button
+                        class="kjg-button-primary"
+                        type="button"
+                        aria-label="Editar presentación seleccionada"
+                        matTooltip="Editar presentación"
+                        (click)="editLinePresentation()"
+                      >
+                        <mat-icon aria-hidden="true">edit</mat-icon>
+                      </button>
+                    }
+                  </div>
 
-            <mat-form-field appearance="outline">
-              <mat-label>Nota personalizada</mat-label>
-              <input matInput formControlName="customizationNote" maxlength="500" />
-            </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Presentación</mat-label>
+                    <mat-select formControlName="presentationId">
+                      @for (presentation of selectedProduct()?.presentations ?? []; track presentation.id) {
+                        @if (presentation.active) {
+                          <mat-option [value]="presentation.id">
+                            {{ presentation.label }} -
+                            {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+                          </mat-option>
+                        }
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              }
 
-            <button mat-flat-button class="kjg-button-primary" type="button" (click)="addLine()">Agregar línea</button>
+              <mat-form-field class="line-quantity" appearance="outline">
+                <mat-label>Cantidad</mat-label>
+                <input matInput type="number" min="1" formControlName="quantity" />
+              </mat-form-field>
+            </div>
+
+            <div class="line-note-action">
+              <mat-form-field class="line-note" appearance="outline">
+                <mat-label>Nota personalizada</mat-label>
+                <input matInput formControlName="customizationNote" maxlength="500" />
+              </mat-form-field>
+
+              <div class="line-add-group">
+                @if (selectedLinePresentation(); as presentation) {
+                  <span class="line-preview-total">
+                    Total
+                    <strong>{{ presentation.currentPrice * lineForm.controls.quantity.value | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
+                  </span>
+                }
+                <button mat-flat-button class="kjg-button-primary line-add" type="button" (click)="addLine()">Agregar línea</button>
+              </div>
+            </div>
           </div>
 
           @if (lines().length === 0) {
             <p>No hay productos en el borrador.</p>
           } @else {
-            <div class="line-list" role="list" aria-label="Líneas de cotización">
+            <div class="line-list" role="table" aria-label="Líneas de cotización">
+              <div class="line-row line-row--header" role="row">
+                <span role="columnheader">Producto</span>
+                <span role="columnheader">Cantidad</span>
+                <span role="columnheader">Unitario</span>
+                <span role="columnheader">Total</span>
+                <span role="columnheader">Acciones</span>
+              </div>
               @for (line of lines(); track $index; let index = $index) {
-                <div class="line-row" role="listitem">
-                  <span>{{ line.productName }} - {{ line.presentationLabel }}</span>
+                <div class="line-row" role="row">
+                  <span class="line-product" role="cell">
+                    <strong>{{ line.productName }}</strong>
+                    <small>{{ line.presentationLabel }}</small>
+                    @if (line.customizationNote) {
+                      <small>{{ line.customizationNote }}</small>
+                    }
+                  </span>
                   @if (editingLineIndex() === index) {
-                    <div class="line-edit" [formGroup]="lineEditForm">
+                    <div class="line-edit" role="cell" [formGroup]="lineEditForm">
                       <mat-form-field appearance="outline">
                         <mat-label>Cantidad</mat-label>
                         <input matInput type="number" min="1" formControlName="quantity" />
@@ -165,14 +192,20 @@
                       <button mat-button class="kjg-button-secondary" type="button" (click)="cancelLineEdit()">Cancelar</button>
                     </div>
                   } @else {
-                    <span>{{ line.quantity }} pza.</span>
-                    <span class="price-muted">{{ line.quotedUnitPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
-                    <span class="price-strong">{{ line.quotedUnitPrice * line.quantity | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
-                    <button mat-button class="kjg-button-edit" type="button" (click)="startLineEdit(index)">Editar</button>
-                    <button mat-button class="kjg-button-destructive" type="button" (click)="removeLine(index)">Quitar</button>
+                    <span role="cell">{{ line.quantity }} pza.</span>
+                    <span class="price-muted" role="cell">{{ line.quotedUnitPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <span class="price-strong" role="cell">{{ line.quotedUnitPrice * line.quantity | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <span class="line-actions" role="cell">
+                      <button mat-flat-button class="kjg-button-primary" type="button" (click)="startLineEdit(index)">Editar</button>
+                      <button mat-flat-button class="kjg-button-primary" type="button" (click)="removeLine(index)">Quitar</button>
+                    </span>
                   }
                 </div>
               }
+            </div>
+            <div class="line-total-summary" aria-label="Subtotal de productos cotizados">
+              <span>Subtotal</span>
+              <strong>{{ draftLinesTotal() | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
             </div>
           }
         </section>

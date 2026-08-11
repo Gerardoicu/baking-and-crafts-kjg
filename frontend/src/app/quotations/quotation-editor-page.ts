@@ -16,10 +16,13 @@ import { ClientApi } from '../clients/client-api';
 import { ClientSummaryResponse } from '../clients/client.models';
 import { ProductCatalogApi } from '../products/product-catalog-api';
 import { ProductPresentationDialog } from '../products/product-presentation-dialog';
+import { ProductQuickDialog } from '../products/product-quick-dialog';
 import {
   ProductDetailResponse,
+  ProductFamilyResponse,
   ProductPresentationRequest,
   ProductPresentationResponse,
+  ProductSaveRequest,
   ProductSummaryResponse,
 } from '../products/product.models';
 import { QuotationApi, QuotationPdfDownload } from './quotation-api';
@@ -69,6 +72,7 @@ export class QuotationEditorPage {
   protected readonly actionMessage = signal('');
   protected readonly clientsPage = signal<readonly ClientSummaryResponse[]>([]);
   protected readonly productsPage = signal<readonly ProductSummaryResponse[]>([]);
+  protected readonly families = signal<readonly ProductFamilyResponse[]>([]);
   protected readonly selectedProduct = signal<ProductDetailResponse | null>(null);
   protected readonly selectedLinePresentationId = signal('');
   protected readonly selectedLinePresentation = computed(() => this.selectedProduct()?.presentations.find(
@@ -77,6 +81,10 @@ export class QuotationEditorPage {
   protected readonly editingLineIndex = signal<number | null>(null);
   protected readonly quotation = signal<QuotationDetailResponse | null>(null);
   protected readonly lines = signal<readonly EditableQuotationLine[]>([]);
+  protected readonly draftLinesTotal = computed(() => this.lines().reduce(
+    (total, line) => total + (line.quotedUnitPrice * line.quantity),
+    0,
+  ));
   protected readonly share = signal<QuotationShareResponse | null>(null);
   protected readonly downloadError = signal(false);
   protected readonly isIssued = computed(() => this.quotation()?.status === 'ISSUED');
@@ -105,14 +113,16 @@ export class QuotationEditorPage {
 
     forkJoin({
       clients: this.clients.listClients({ search: '', activeState: 'ACTIVE', page: 0, size: 100 }),
+      families: this.products.listFamilies(),
       products: this.products.listProducts({ search: '', familyId: '', activeState: 'ACTIVE', page: 0, size: 100, sort: 'NAME' }),
       quotation: this.currentQuotationId() === null ? of(null) : this.quotations.findQuotation(this.currentQuotationId()!),
     }).pipe(
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: ({ clients, products, quotation }) => {
+      next: ({ clients, families, products, quotation }) => {
         this.clientsPage.set(clients.items);
+        this.families.set(families);
         this.productsPage.set(products.items);
         if (quotation !== null) {
           this.applyQuotation(quotation);
@@ -139,15 +149,43 @@ export class QuotationEditorPage {
   }
 
   protected createLineProduct(): void {
-    void this.router.navigateByUrl('/productos/nuevo');
+    this.dialog.open<ProductQuickDialog, { product: null; families: readonly ProductFamilyResponse[] }, ProductSaveRequest>(
+      ProductQuickDialog,
+      { data: { product: null, families: this.families() }, width: 'min(540px, calc(100vw - 32px))' },
+    ).afterClosed().pipe(
+      filter((request): request is ProductSaveRequest => request !== undefined),
+      switchMap((request) => this.products.createProduct(request)),
+      switchMap((product) => this.refreshProducts(product.id).pipe(tap(() => {
+        this.selectedProduct.set(product);
+        this.lineForm.controls.productId.setValue(product.id);
+        this.lineForm.controls.presentationId.setValue('');
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      error: () => this.saveError.set(true),
+    });
   }
 
   protected editLineProduct(): void {
     const productId = this.lineForm.controls.productId.value;
-    if (productId === '') {
+    const product = this.selectedProduct();
+    if (productId === '' || product === null) {
       return;
     }
-    void this.router.navigateByUrl(`/productos/${productId}/editar`);
+    this.dialog.open<ProductQuickDialog, { product: ProductDetailResponse; families: readonly ProductFamilyResponse[] }, ProductSaveRequest>(
+      ProductQuickDialog,
+      { data: { product, families: this.families() }, width: 'min(540px, calc(100vw - 32px))' },
+    ).afterClosed().pipe(
+      filter((request): request is ProductSaveRequest => request !== undefined),
+      switchMap((request) => this.products.updateProduct(productId, request)),
+      switchMap((updated) => this.refreshProducts(updated.id).pipe(tap(() => {
+        this.selectedProduct.set(updated);
+        this.lineForm.controls.productId.setValue(updated.id);
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      error: () => this.saveError.set(true),
+    });
   }
 
   protected createLinePresentation(): void {
@@ -408,6 +446,15 @@ export class QuotationEditorPage {
         this.selectedProduct.set(product);
         this.lineForm.controls.presentationId.setValue(selectedPresentationId);
         return of(product);
+      }),
+    );
+  }
+
+  private refreshProducts(selectedProductId: string): ReturnType<ProductCatalogApi['listProducts']> {
+    return this.products.listProducts({ search: '', familyId: '', activeState: 'ACTIVE', page: 0, size: 100, sort: 'NAME' }).pipe(
+      tap((products) => {
+        this.productsPage.set(products.items);
+        this.lineForm.controls.productId.setValue(selectedProductId);
       }),
     );
   }

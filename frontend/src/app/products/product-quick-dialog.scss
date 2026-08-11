@@ -1,0 +1,10 @@
+.dialog-form {
+  display: grid;
+  gap: 12px;
+  width: min(480px, calc(100vw - 56px));
+  min-width: 0;
+}
+
+mat-form-field {
+  min-width: 0;
+}

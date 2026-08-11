@@ -113,6 +113,17 @@ html {
   color: white;
 }
 
+.mat-mdc-button-base.kjg-button-primary,
+.mat-mdc-button-base.kjg-button-primary .mdc-button__label,
+.mat-mdc-button-base.kjg-button-primary span,
+.mat-mdc-button-base.kjg-button-primary mat-icon,
+.mat-mdc-unelevated-button.kjg-button-primary,
+.mat-mdc-unelevated-button.kjg-button-primary .mdc-button__label,
+.mat-mdc-unelevated-button.kjg-button-primary span,
+.mat-mdc-unelevated-button.kjg-button-primary mat-icon {
+  color: white !important;
+}
+
 .kjg-pagination-button {
   --mdc-outlined-button-label-text-color: var(--kjg-brand-chocolate);
   --mdc-outlined-button-outline-color: var(--kjg-border-soft);

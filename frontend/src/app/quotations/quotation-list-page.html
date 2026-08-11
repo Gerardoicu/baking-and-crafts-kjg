@@ -39,42 +39,38 @@
           </div>
           <div class="row-actions">
             @if (quotation.status === 'DRAFT') {
-              <a mat-button class="kjg-button-edit" [routerLink]="['/cotizaciones', quotation.id, 'editar']">
+              <a mat-flat-button class="quotation-chip-action" [routerLink]="['/cotizaciones', quotation.id, 'editar']">
                 <mat-icon aria-hidden="true">edit</mat-icon>
                 <span>Editar borrador</span>
               </a>
             } @else {
-              @if (quotation.latestIssuedVersionId !== null && quotation.quotationNumber !== null && quotation.latestIssuedRevision !== null) {
-                <button
-                  mat-button
-                  class="kjg-button-primary"
-                  type="button"
-                  (click)="downloadPdf(quotation)"
-                  [attr.aria-label]="'Descargar PDF de ' + quotation.quotationNumber + ' versión ' + quotation.latestIssuedRevision"
-                  [matTooltip]="'Descargar PDF de ' + quotation.quotationNumber"
-                >
-                  <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
-                  <span>Descargar PDF</span>
-                </button>
-                <button
-                  mat-button
-                  class="kjg-button-share"
-                  type="button"
-                  (click)="shareByWhatsApp(quotation)"
-                  [attr.aria-label]="'Compartir por WhatsApp ' + quotation.quotationNumber + ' versión ' + quotation.latestIssuedRevision"
-                  [matTooltip]="'Compartir por WhatsApp ' + quotation.quotationNumber"
-                >
-                  <mat-icon aria-hidden="true">send</mat-icon>
-                  <span>WhatsApp</span>
-                </button>
-              } @else {
-                <span class="no-pdf">PDF no disponible</span>
-              }
-              <button mat-button class="kjg-button-edit" type="button" (click)="createRevision(quotation)">
+              <button
+                mat-flat-button
+                class="quotation-chip-action"
+                type="button"
+                (click)="downloadPdf(quotation)"
+                [attr.aria-label]="'Descargar PDF de ' + (quotation.quotationNumber ?? 'cotización expedida')"
+                [matTooltip]="'Descargar PDF'"
+              >
+                <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+                <span>Descargar PDF</span>
+              </button>
+              <button
+                mat-flat-button
+                class="quotation-chip-action"
+                type="button"
+                (click)="shareByWhatsApp(quotation)"
+                [attr.aria-label]="'Compartir por WhatsApp ' + (quotation.quotationNumber ?? 'cotización expedida')"
+                [matTooltip]="'Compartir por WhatsApp'"
+              >
+                <mat-icon aria-hidden="true">send</mat-icon>
+                <span>WhatsApp</span>
+              </button>
+              <button mat-flat-button class="quotation-chip-action" type="button" (click)="createRevision(quotation)">
                 <mat-icon aria-hidden="true">edit_document</mat-icon>
                 <span>Crear nueva versión</span>
               </button>
-              <a mat-button class="kjg-button-secondary" [routerLink]="['/cotizaciones', quotation.id, 'editar']">Ver historial</a>
+              <a mat-flat-button class="quotation-chip-action" [routerLink]="['/cotizaciones', quotation.id, 'editar']">Ver historial</a>
             }
           </div>
         </article>

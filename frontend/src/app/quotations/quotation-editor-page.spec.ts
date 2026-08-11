@@ -169,24 +169,40 @@ describe('QuotationEditorPage', () => {
 
   it('offers product creation and selected-product editing while adding quotation lines', () => {
     const fixture = TestBed.createComponent(QuotationEditorPage);
-    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const dialog = TestBed.inject(MatDialog);
+    vi.spyOn(dialog, 'open')
+      .mockReturnValueOnce({ afterClosed: () => of({ familyId: 'family-1', name: 'Galletas', description: null }) } as never)
+      .mockReturnValueOnce({ afterClosed: () => of({ familyId: 'family-1', name: 'Pastel actualizado', description: 'Con fruta' }) } as never);
     flushInitialLists(httpTesting);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[aria-label="Crear producto"]')).not.toBeNull();
-    expect(compiled.querySelector<HTMLButtonElement>('[aria-label="Editar producto seleccionado"]')?.disabled).toBe(true);
+    expect(compiled.querySelector('[aria-label="Editar producto seleccionado"]')).toBeNull();
 
     fixture.componentInstance['createLineProduct']();
-    expect(navigate).toHaveBeenCalledWith('/productos/nuevo');
+    const create = httpTesting.expectOne('/api/v1/products');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ familyId: 'family-1', name: 'Galletas', description: null });
+    create.flush(productDetail([], { id: 'product-2', name: 'Galletas' }));
+    httpTesting.expectOne((request) => request.url === '/api/v1/products')
+      .flush({ items: [{ id: 'product-2', name: 'Galletas', familyId: 'family-1', familyDisplayName: 'Pasteles', active: true, hasImage: false, updatedAt: '2026-08-10T00:00:00Z' }], page: 0, size: 100, totalElements: 1, totalPages: 1 });
+    expect(fixture.componentInstance['lineForm'].controls.productId.value).toBe('product-2');
 
     fixture.componentInstance['lineForm'].controls.productId.setValue('product-1');
+    fixture.componentInstance['selectedProduct'].set(productDetail());
     fixture.detectChanges();
 
-    expect(compiled.querySelector<HTMLButtonElement>('[aria-label="Editar producto seleccionado"]')?.disabled).toBe(false);
+    expect(compiled.querySelector('[aria-label="Editar producto seleccionado"]')).not.toBeNull();
 
     fixture.componentInstance['editLineProduct']();
-    expect(navigate).toHaveBeenCalledWith('/productos/product-1/editar');
+    const update = httpTesting.expectOne('/api/v1/products/product-1');
+    expect(update.request.method).toBe('PUT');
+    expect(update.request.body).toEqual({ familyId: 'family-1', name: 'Pastel actualizado', description: 'Con fruta' });
+    update.flush(productDetail([], { name: 'Pastel actualizado', description: 'Con fruta' }));
+    httpTesting.expectOne((request) => request.url === '/api/v1/products')
+      .flush({ items: [{ id: 'product-1', name: 'Pastel actualizado', familyId: 'family-1', familyDisplayName: 'Pasteles', active: true, hasImage: false, updatedAt: '2026-08-10T00:00:00Z' }], page: 0, size: 100, totalElements: 1, totalPages: 1 });
+    expect(fixture.componentInstance['selectedProduct']()?.name).toBe('Pastel actualizado');
   });
 
   it('downloads a PDF through the authenticated API service and reports failures', () => {
@@ -308,6 +324,8 @@ describe('QuotationEditorPage', () => {
 function flushInitialLists(httpTesting: HttpTestingController): void {
   httpTesting.expectOne((request) => request.url === '/api/v1/clients')
     .flush({ items: [{ id: 'client-1', name: 'Cliente', phone: '55 1234 5678', birthday: '1990-05-10', active: true, updatedAt: '2026-08-10T00:00:00Z' }], page: 0, size: 100, totalElements: 1, totalPages: 1 });
+  httpTesting.expectOne('/api/v1/product-families')
+    .flush([{ id: 'family-1', code: 'pasteles', displayName: 'Pasteles', sortOrder: 1, active: true }]);
   httpTesting.expectOne((request) => request.url === '/api/v1/products')
     .flush({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
 }
@@ -357,6 +375,7 @@ function productDetail(
     { id: 'presentation-1', label: '18 cm', currentPrice: 300, active: true },
     { id: 'presentation-2', label: '23 cm', currentPrice: 400, active: true },
   ],
+  overrides: Partial<ProductDetailResponse> = {},
 ): ProductDetailResponse {
   return {
     id: 'product-1',
@@ -369,6 +388,7 @@ function productDetail(
     description: null,
     image: null,
     presentations,
+    ...overrides,
   };
 }
 
