@@ -1,4 +1,4 @@
-<section class="quotation-page" aria-labelledby="quotations-title">
+﻿<section class="quotation-page" aria-labelledby="quotations-title">
   <header class="page-header">
     <div>
       <p>Cotizaciones</p>
@@ -46,17 +46,18 @@
             } @else {
               @if (quotation.latestIssuedVersionId !== null && quotation.quotationNumber !== null && quotation.latestIssuedRevision !== null) {
                 <button
-                  mat-icon-button
-                  class="kjg-button-secondary"
+                  mat-button
+                  class="kjg-button-primary"
                   type="button"
                   (click)="downloadPdf(quotation)"
                   [attr.aria-label]="'Descargar PDF de ' + quotation.quotationNumber + ' versión ' + quotation.latestIssuedRevision"
                   [matTooltip]="'Descargar PDF de ' + quotation.quotationNumber"
                 >
                   <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+                  <span>Descargar PDF</span>
                 </button>
                 <button
-                  mat-icon-button
+                  mat-button
                   class="kjg-button-share"
                   type="button"
                   (click)="shareByWhatsApp(quotation)"
@@ -64,6 +65,7 @@
                   [matTooltip]="'Compartir por WhatsApp ' + quotation.quotationNumber"
                 >
                   <mat-icon aria-hidden="true">send</mat-icon>
+                  <span>WhatsApp</span>
                 </button>
               } @else {
                 <span class="no-pdf">PDF no disponible</span>

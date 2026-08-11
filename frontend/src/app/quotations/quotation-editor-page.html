@@ -12,7 +12,7 @@
         <h2 id="issued-title">Cotización expedida</h2>
         <p>Esta cotización ya fue expedida y no se puede modificar directamente.</p>
         <p>Se creará un borrador editable sin modificar la versión expedida.</p>
-        <button mat-flat-button type="button" (click)="newRevision()">
+        <button mat-flat-button class="kjg-button-edit" type="button" (click)="newRevision()">
           <mat-icon aria-hidden="true">edit_document</mat-icon>
           <span>Crear nueva versión</span>
         </button>
@@ -54,14 +54,40 @@
         <section class="panel" aria-labelledby="line-title">
           <h2 id="line-title">Productos cotizados</h2>
           <div class="line-form" [formGroup]="lineForm">
-            <mat-form-field appearance="outline">
-              <mat-label>Producto</mat-label>
-              <mat-select formControlName="productId" (selectionChange)="loadProduct()">
-                @for (product of productsPage(); track product.id) {
-                  <mat-option [value]="product.id">{{ product.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <div class="product-control">
+              <mat-form-field appearance="outline">
+                <mat-label>Producto</mat-label>
+                <mat-select formControlName="productId" (selectionChange)="loadProduct()">
+                  @for (product of productsPage(); track product.id) {
+                    <mat-option [value]="product.id">{{ product.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <div class="line-selector-actions" aria-label="Acciones de producto">
+                <button
+                  mat-icon-button
+                  class="kjg-button-primary"
+                  type="button"
+                  aria-label="Crear producto"
+                  matTooltip="Crear producto"
+                  (click)="createLineProduct()"
+                >
+                  <mat-icon aria-hidden="true">add</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  class="kjg-button-edit"
+                  type="button"
+                  aria-label="Editar producto seleccionado"
+                  matTooltip="Editar producto"
+                  [disabled]="lineForm.controls.productId.value === ''"
+                  (click)="editLineProduct()"
+                >
+                  <mat-icon aria-hidden="true">edit</mat-icon>
+                </button>
+              </div>
+            </div>
 
             @if (selectedProduct() !== null) {
               <div class="presentation-control">
@@ -79,7 +105,7 @@
                   </mat-select>
                 </mat-form-field>
 
-                <div class="presentation-actions" aria-label="Acciones de presentación">
+                <div class="line-selector-actions" aria-label="Acciones de presentación">
                   <button
                     mat-icon-button
                     class="kjg-button-primary"
@@ -115,7 +141,7 @@
               <input matInput formControlName="customizationNote" maxlength="500" />
             </mat-form-field>
 
-            <button mat-stroked-button type="button" (click)="addLine()">Agregar línea</button>
+            <button mat-flat-button class="kjg-button-primary" type="button" (click)="addLine()">Agregar línea</button>
           </div>
 
           @if (lines().length === 0) {

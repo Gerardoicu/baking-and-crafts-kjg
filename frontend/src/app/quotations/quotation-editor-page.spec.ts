@@ -126,6 +126,14 @@ describe('QuotationEditorPage', () => {
   it('requires confirmation before issuing a quotation', () => {
     const fixture = TestBed.createComponent(QuotationEditorPage);
     const dialog = TestBed.inject(MatDialog);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:issued-pdf');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.fn();
+    vi.spyOn(document, 'createElement').mockReturnValue({
+      href: '',
+      download: '',
+      click,
+    } as unknown as HTMLAnchorElement);
     vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
     flushInitialLists(httpTesting);
     fixture.componentInstance['applyQuotation'](quotation('quotation-1'));
@@ -135,12 +143,16 @@ describe('QuotationEditorPage', () => {
     const issue = httpTesting.expectOne('/api/v1/quotations/quotation-1/issue');
     expect(issue.request.method).toBe('POST');
     issue.flush(version());
+    const pdf = httpTesting.expectOne('/api/v1/quotations/quotation-1/versions/version-1/pdf');
+    expect(pdf.request.method).toBe('GET');
+    pdf.flush(new Blob(['pdf'], { type: 'application/pdf' }));
     httpTesting.expectOne('/api/v1/quotations/quotation-1').flush({
       ...quotation('quotation-1'),
       quotationNumber: 'COT-2026-000001',
       status: 'ISSUED',
       versions: [version()],
     });
+    expect(click).toHaveBeenCalled();
   });
 
   it('does not issue when confirmation is canceled', () => {
@@ -153,6 +165,28 @@ describe('QuotationEditorPage', () => {
     fixture.componentInstance['issue']();
 
     httpTesting.expectNone('/api/v1/quotations/quotation-1/issue');
+  });
+
+  it('offers product creation and selected-product editing while adding quotation lines', () => {
+    const fixture = TestBed.createComponent(QuotationEditorPage);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    flushInitialLists(httpTesting);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[aria-label="Crear producto"]')).not.toBeNull();
+    expect(compiled.querySelector<HTMLButtonElement>('[aria-label="Editar producto seleccionado"]')?.disabled).toBe(true);
+
+    fixture.componentInstance['createLineProduct']();
+    expect(navigate).toHaveBeenCalledWith('/productos/nuevo');
+
+    fixture.componentInstance['lineForm'].controls.productId.setValue('product-1');
+    fixture.detectChanges();
+
+    expect(compiled.querySelector<HTMLButtonElement>('[aria-label="Editar producto seleccionado"]')?.disabled).toBe(false);
+
+    fixture.componentInstance['editLineProduct']();
+    expect(navigate).toHaveBeenCalledWith('/productos/product-1/editar');
   });
 
   it('downloads a PDF through the authenticated API service and reports failures', () => {

@@ -55,6 +55,7 @@ form,
   align-items: start;
 }
 
+.product-control,
 .presentation-control {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) auto;
@@ -63,7 +64,7 @@ form,
   min-width: 0;
 }
 
-.presentation-actions {
+.line-selector-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
@@ -74,7 +75,7 @@ form,
   background: var(--mat-sys-surface-container);
 }
 
-.presentation-actions button {
+.line-selector-actions button {
   min-width: 44px;
   min-height: 44px;
   border-radius: 6px;
@@ -166,6 +167,7 @@ form,
 @media (max-width: 980px) {
   .form-grid,
   .line-form,
+  .product-control,
   .presentation-control,
   .line-edit,
   .line-row,

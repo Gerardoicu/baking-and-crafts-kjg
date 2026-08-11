@@ -72,6 +72,8 @@ describe('QuotationListPage', () => {
     expect(text).toContain('Editar borrador');
     expect(text).toContain('COT-2026-000001');
     expect(text).toContain('Cliente expedida');
+    expect(text).toContain('Descargar PDF');
+    expect(text).toContain('WhatsApp');
     expect(text).toContain('Crear nueva versión');
     expect(text).not.toContain('Ver / crear nueva revisión');
   });

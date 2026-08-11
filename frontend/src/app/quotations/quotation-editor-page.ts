@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { filter, finalize, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, filter, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
 
 import { ClientApi } from '../clients/client-api';
 import { ClientSummaryResponse } from '../clients/client.models';
@@ -22,7 +22,7 @@ import {
   ProductPresentationResponse,
   ProductSummaryResponse,
 } from '../products/product.models';
-import { QuotationApi } from './quotation-api';
+import { QuotationApi, QuotationPdfDownload } from './quotation-api';
 import { QuotationIssueConfirmationDialog } from './quotation-issue-confirmation-dialog';
 import { QuotationDetailResponse, QuotationDraftLineRequest, QuotationShareResponse } from './quotation.models';
 import { LoadingIndicator } from '../shell/loading-indicator';
@@ -136,6 +136,18 @@ export class QuotationEditorPage {
       },
       error: () => this.saveError.set(true),
     });
+  }
+
+  protected createLineProduct(): void {
+    void this.router.navigateByUrl('/productos/nuevo');
+  }
+
+  protected editLineProduct(): void {
+    const productId = this.lineForm.controls.productId.value;
+    if (productId === '') {
+      return;
+    }
+    void this.router.navigateByUrl(`/productos/${productId}/editar`);
   }
 
   protected createLinePresentation(): void {
@@ -286,13 +298,25 @@ export class QuotationEditorPage {
     this.dialog.open(QuotationIssueConfirmationDialog, { width: 'min(440px, calc(100vw - 32px))' }).afterClosed().pipe(
       filter((confirmed) => confirmed === true),
       switchMap(() => this.quotations.issue(quotation.id)),
+      switchMap((version) => this.quotations.downloadPdf(
+        quotation.id,
+        version.id,
+        version.quotationNumber,
+        version.revision,
+      ).pipe(
+        tap((download) => triggerPdfDownload(download)),
+        catchError(() => {
+          this.downloadError.set(true);
+          return of(null);
+        }),
+      )),
       switchMap(() => this.quotations.findQuotation(quotation.id)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (updated) => {
         this.applyQuotation(updated);
         this.lines.set([]);
-        this.actionMessage.set('Cotización emitida.');
+        this.actionMessage.set('Cotización expedida. PDF generado.');
       },
       error: () => this.saveError.set(true),
     });
@@ -336,14 +360,7 @@ export class QuotationEditorPage {
     this.quotations.downloadPdf(quotation.id, versionId, quotationNumber, revision).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: (download) => {
-        const url = URL.createObjectURL(download.blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = download.filename;
-        anchor.click();
-        URL.revokeObjectURL(url);
-      },
+      next: (download) => triggerPdfDownload(download),
       error: () => this.downloadError.set(true),
     });
   }
@@ -432,4 +449,13 @@ function openExternalUrl(url: string): void {
   anchor.target = '_blank';
   anchor.rel = 'noopener';
   anchor.click();
+}
+
+function triggerPdfDownload(download: QuotationPdfDownload): void {
+  const url = URL.createObjectURL(download.blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = download.filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
