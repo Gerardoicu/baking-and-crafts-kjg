@@ -11,10 +11,11 @@ import { finalize, of, switchMap } from 'rxjs';
 import { ClientApi } from './client-api';
 import { QuotationApi } from '../quotations/quotation-api';
 import { QuotationSummaryResponse } from '../quotations/quotation.models';
+import { LoadingIndicator } from '../shell/loading-indicator';
 
 @Component({
   selector: 'app-client-editor-page',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, ReactiveFormsModule, RouterLink],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, LoadingIndicator, ReactiveFormsModule, RouterLink],
   templateUrl: './client-editor-page.html',
   styleUrl: './client-editor-page.scss',
 })

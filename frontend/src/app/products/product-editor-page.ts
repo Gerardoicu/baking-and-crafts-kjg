@@ -1,17 +1,32 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, of, switchMap } from 'rxjs';
+import { filter, finalize, forkJoin, of, switchMap } from 'rxjs';
 
 import { ProductCatalogApi } from './product-catalog-api';
-import { ProductDetailResponse, ProductFamilyResponse } from './product.models';
+import { ProductActionConfirmationDialog } from './product-action-confirmation-dialog';
+import { ProductFamilyDialog } from './product-family-dialog';
+import { ProductImagePreview } from './product-image-preview';
+import { ProductPresentationDialog } from './product-presentation-dialog';
+import { LoadingIndicator } from '../shell/loading-indicator';
+import {
+  ProductDetailResponse,
+  ProductFamilyResponse,
+  ProductFamilySaveRequest,
+  ProductPresentationRequest,
+  ProductPresentationResponse,
+} from './product.models';
+
+const MAX_PRODUCT_IMAGE_SIZE_BYTES = 5_242_880;
 
 @Component({
   selector: 'app-product-editor-page',
@@ -22,6 +37,9 @@ import { ProductDetailResponse, ProductFamilyResponse } from './product.models';
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatTooltipModule,
+    LoadingIndicator,
+    ProductImagePreview,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -31,6 +49,7 @@ import { ProductDetailResponse, ProductFamilyResponse } from './product.models';
 export class ProductEditorPage {
   private readonly api = inject(ProductCatalogApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -42,27 +61,36 @@ export class ProductEditorPage {
   protected readonly saving = signal(false);
   protected readonly saveError = signal(false);
   protected readonly secondaryError = signal(false);
+  protected readonly imageValidationError = signal('');
   protected readonly imagePreviewUrl = signal<string | null>(null);
+  protected readonly pendingImageSelected = signal(false);
   protected readonly isEditing = this.productId !== null;
-  protected readonly selectableFamilies = computed(() => this.families().filter(
-    (family) => family.active || this.form.controls.familyId.value === family.id,
-  ));
+  protected readonly selectedPresentationId = new FormControl('', { nonNullable: true });
+  protected readonly selectedFamilyId = signal('');
+  protected readonly selectedPresentationValue = signal('');
   protected readonly form = this.formBuilder.group({
     familyId: ['', [Validators.required]],
     name: ['', [Validators.required, Validators.maxLength(120)]],
     description: ['', [Validators.maxLength(1000)]],
   });
-  protected readonly familyForm = this.formBuilder.group({
-    displayName: ['', [Validators.required, Validators.maxLength(80)]],
-    sortOrder: [0, [Validators.min(0)]],
-  });
-  protected readonly presentationForm = this.formBuilder.group({
-    label: ['', [Validators.required, Validators.maxLength(80)]],
-    currentPrice: [0, [Validators.required, Validators.min(0.01)]],
-  });
+  protected readonly selectableFamilies = computed(() => this.families().filter(
+    (family) => family.active || this.selectedFamilyId() === family.id,
+  ));
+  protected readonly selectedFamily = computed(() => this.families().find(
+    (family) => family.id === this.selectedFamilyId(),
+  ) ?? null);
+  protected readonly selectedPresentation = computed(() => this.product()?.presentations.find(
+    (presentation) => presentation.id === this.selectedPresentationValue(),
+  ) ?? null);
 
   constructor() {
     this.destroyRef.onDestroy(() => this.revokeImagePreview());
+    this.form.controls.familyId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((familyId) => {
+      this.selectedFamilyId.set(familyId);
+    });
+    this.selectedPresentationId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((presentationId) => {
+      this.selectedPresentationValue.set(presentationId);
+    });
 
     forkJoin({
       families: this.api.listFamilies(),
@@ -74,12 +102,12 @@ export class ProductEditorPage {
       this.families.set(families);
       if (product !== null) {
         this.product.set(product);
-        this.loadProductImagePreview(product);
         this.form.setValue({
           familyId: product.familyId,
           name: product.name,
           description: product.description ?? '',
         });
+        this.selectedPresentationId.setValue(product.presentations[0]?.id ?? '');
       }
     });
   }
@@ -100,6 +128,7 @@ export class ProductEditorPage {
     this.saveError.set(false);
     of(this.productId).pipe(
       switchMap((id) => id === null ? this.api.createProduct(request) : this.api.updateProduct(id, request)),
+      switchMap((product) => this.savePendingImage(product)),
       finalize(() => this.saving.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -113,15 +142,13 @@ export class ProductEditorPage {
   }
 
   protected createFamily(): void {
-    if (this.familyForm.invalid) {
-      this.familyForm.markAllAsTouched();
-      return;
-    }
-    this.secondaryError.set(false);
-    this.api.createFamily(this.familyForm.getRawValue()).pipe(
+    this.dialog.open<ProductFamilyDialog, { family: null }, ProductFamilySaveRequest>(ProductFamilyDialog, {
+      data: { family: null },
+    }).afterClosed().pipe(
+      filter((request): request is ProductFamilySaveRequest => request !== undefined),
+      switchMap((request) => this.api.createFamily(request)),
       switchMap((family) => {
         this.form.controls.familyId.setValue(family.id);
-        this.familyForm.reset({ displayName: '', sortOrder: 0 });
         return this.api.listFamilies();
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -131,13 +158,39 @@ export class ProductEditorPage {
     });
   }
 
-  protected toggleFamily(family: ProductFamilyResponse): void {
-    if (family.active && !globalThis.confirm(`Desactivar la familia ${family.displayName}?`)) {
+  protected editFamily(): void {
+    const family = this.selectedFamily();
+    if (family === null) {
       return;
     }
+    this.dialog.open<ProductFamilyDialog, { family: ProductFamilyResponse }, ProductFamilySaveRequest>(ProductFamilyDialog, {
+      data: { family },
+    }).afterClosed().pipe(
+      filter((request): request is ProductFamilySaveRequest => request !== undefined),
+      switchMap((request) => this.api.updateFamily(family.id, request)),
+      switchMap((updated) => {
+        this.form.controls.familyId.setValue(updated.id);
+        return this.api.listFamilies();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (families) => this.families.set(families),
+      error: () => this.secondaryError.set(true),
+    });
+  }
+
+  protected toggleSelectedFamily(): void {
+    const family = this.selectedFamily();
+    if (family === null) {
+      return;
+    }
+    const request$ = family.active
+      ? this.confirmDeactivation('Desactivar familia', `¿Desactivar la familia ${family.displayName}?`).pipe(
+        switchMap(() => this.api.deactivateFamily(family.id)),
+      )
+      : this.api.reactivateFamily(family.id);
     this.secondaryError.set(false);
-    const request = family.active ? this.api.deactivateFamily(family.id) : this.api.reactivateFamily(family.id);
-    request.pipe(
+    request$.pipe(
       switchMap(() => this.api.listFamilies()),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -148,35 +201,59 @@ export class ProductEditorPage {
 
   protected createPresentation(): void {
     const product = this.product();
-    if (product === null || this.presentationForm.invalid) {
-      this.presentationForm.markAllAsTouched();
+    if (product === null) {
       return;
     }
-    this.secondaryError.set(false);
-    this.api.createPresentation(product.id, this.presentationForm.getRawValue()).pipe(
-      switchMap(() => this.api.findProduct(product.id)),
+    this.dialog.open<ProductPresentationDialog, { presentation: null }, ProductPresentationRequest>(ProductPresentationDialog, {
+      data: { presentation: null },
+    }).afterClosed().pipe(
+      filter((request): request is ProductPresentationRequest => request !== undefined),
+      switchMap((request) => this.api.createPresentation(product.id, request)),
+      switchMap((created) => {
+        this.selectedPresentationId.setValue(created.id);
+        return this.api.findProduct(product.id);
+      }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: (updated) => {
-        this.product.set(updated);
-        this.presentationForm.reset({ label: '', currentPrice: 0 });
-      },
+      next: (updated) => this.product.set(updated),
       error: () => this.secondaryError.set(true),
     });
   }
 
-  protected togglePresentation(presentationId: string, active: boolean): void {
+  protected editPresentation(): void {
     const product = this.product();
-    if (product === null) {
+    const presentation = this.selectedPresentation();
+    if (product === null || presentation === null) {
       return;
     }
-    if (active && !globalThis.confirm('Desactivar esta presentación?')) {
+    this.dialog.open<ProductPresentationDialog, { presentation: ProductPresentationResponse }, ProductPresentationRequest>(ProductPresentationDialog, {
+      data: { presentation },
+    }).afterClosed().pipe(
+      filter((request): request is ProductPresentationRequest => request !== undefined),
+      switchMap((request) => this.api.updatePresentation(product.id, presentation.id, request)),
+      switchMap((updatedPresentation) => {
+        this.selectedPresentationId.setValue(updatedPresentation.id);
+        return this.api.findProduct(product.id);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (updated) => this.product.set(updated),
+      error: () => this.secondaryError.set(true),
+    });
+  }
+
+  protected toggleSelectedPresentation(): void {
+    const product = this.product();
+    const presentation = this.selectedPresentation();
+    if (product === null || presentation === null) {
       return;
     }
-    const request = active
-      ? this.api.deactivatePresentation(product.id, presentationId)
-      : this.api.reactivatePresentation(product.id, presentationId);
-    request.pipe(
+    const request$ = presentation.active
+      ? this.confirmDeactivation('Desactivar presentación', `¿Desactivar la presentación ${presentation.label}?`).pipe(
+        switchMap(() => this.api.deactivatePresentation(product.id, presentation.id)),
+      )
+      : this.api.reactivatePresentation(product.id, presentation.id);
+    request$.pipe(
       switchMap(() => this.api.findProduct(product.id)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -188,26 +265,33 @@ export class ProductEditorPage {
   protected uploadImage(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    const product = this.product();
-    if (file === undefined || product === null) {
+    if (file === undefined) {
       return;
     }
+    if (file.size > MAX_PRODUCT_IMAGE_SIZE_BYTES) {
+      this.pendingImageFile = null;
+      this.pendingImageSelected.set(false);
+      this.replaceImagePreview(null);
+      this.imageValidationError.set('La imagen debe pesar máximo 5 MB.');
+      input.value = '';
+      return;
+    }
+    this.imageValidationError.set('');
+    this.pendingImageFile = file;
+    this.pendingImageSelected.set(true);
     this.replaceImagePreview(URL.createObjectURL(file));
-    this.api.uploadImage(product.id, file).pipe(
-      switchMap(() => this.api.findProduct(product.id)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (updated) => {
-        this.product.set(updated);
-        this.loadProductImagePreview(updated);
-        input.value = '';
-      },
-      error: () => this.secondaryError.set(true),
-    });
+    input.value = '';
   }
 
   protected deleteImage(): void {
     const product = this.product();
+    if (this.pendingImageFile !== null) {
+      this.pendingImageFile = null;
+      this.pendingImageSelected.set(false);
+      this.imageValidationError.set('');
+      this.replaceImagePreview(null);
+      return;
+    }
     if (product === null) {
       return;
     }
@@ -223,20 +307,27 @@ export class ProductEditorPage {
     });
   }
 
-  private loadProductImagePreview(product: ProductDetailResponse): void {
-    if (product.image === null) {
-      this.replaceImagePreview(null);
-      return;
-    }
-    this.api.productImage(product.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (image) => this.replaceImagePreview(URL.createObjectURL(image)),
-      error: () => this.replaceImagePreview(null),
-    });
-  }
-
   private replaceImagePreview(url: string | null): void {
     this.revokeImagePreview();
     this.imagePreviewUrl.set(url);
+  }
+
+  private pendingImageFile: File | null = null;
+
+  private savePendingImage(product: ProductDetailResponse) {
+    if (this.pendingImageFile === null) {
+      return of(product);
+    }
+    return this.api.uploadImage(product.id, this.pendingImageFile).pipe(
+      switchMap(() => this.api.findProduct(product.id)),
+      switchMap((updated) => {
+        this.pendingImageFile = null;
+        this.pendingImageSelected.set(false);
+        this.imageValidationError.set('');
+        this.replaceImagePreview(null);
+        return of(updated);
+      }),
+    );
   }
 
   private revokeImagePreview(): void {
@@ -244,5 +335,18 @@ export class ProductEditorPage {
     if (current !== null) {
       URL.revokeObjectURL(current);
     }
+  }
+
+  private confirmDeactivation(title: string, message: string) {
+    return this.dialog.open<ProductActionConfirmationDialog, { title: string; message: string; confirmLabel: string }, boolean>(
+      ProductActionConfirmationDialog,
+      {
+        data: {
+          title,
+          message,
+          confirmLabel: 'Desactivar',
+        },
+      },
+    ).afterClosed().pipe(filter((confirmed): confirmed is true => confirmed === true));
   }
 }

@@ -13,7 +13,7 @@ export const APPLICATION_SECTION_GROUPS = [
   { id: 'insights', label: 'Análisis' },
 ] as const satisfies readonly ApplicationSectionGroup[];
 
-export const APPLICATION_SECTIONS = [
+export const APPLICATION_SECTIONS: readonly ApplicationSection[] = [
   {
     id: 'home',
     groupId: 'overview',
@@ -27,6 +27,7 @@ export const APPLICATION_SECTIONS = [
     id: 'quotes',
     groupId: 'sales',
     label: 'Cotizaciones',
+    badgeLabel: 'NEW',
     path: 'cotizaciones',
     icon: 'request_quote',
     description: 'Preparará presupuestos claros para pedidos y eventos antes de confirmarlos.',
@@ -45,6 +46,7 @@ export const APPLICATION_SECTIONS = [
     id: 'customers',
     groupId: 'sales',
     label: 'Clientes',
+    badgeLabel: 'NEW',
     path: 'clientes',
     icon: 'group',
     description: 'Reunirá datos de clientes para dar seguimiento a solicitudes y entregas.',
@@ -63,6 +65,7 @@ export const APPLICATION_SECTIONS = [
     id: 'products',
     groupId: 'catalogAndCosts',
     label: 'Productos',
+    badgeLabel: 'NEW',
     path: 'productos',
     icon: 'bakery_dining',
     description: 'Administrará el catálogo de productos de repostería y manualidades.',
@@ -122,7 +125,7 @@ export const APPLICATION_SECTIONS = [
     description: 'Presentará resúmenes útiles cuando existan datos reales de operación.',
     availability: 'comingSoon',
   },
-] as const satisfies readonly ApplicationSection[];
+] as const;
 
 export interface ApplicationNavigationGroup {
   readonly id: ApplicationSectionGroupId;

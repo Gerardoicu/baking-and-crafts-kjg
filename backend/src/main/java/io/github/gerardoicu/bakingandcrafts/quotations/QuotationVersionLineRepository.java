@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface QuotationVersionLineRepository extends JpaRepository<QuotationVersionLine, UUID> {
 
 	List<QuotationVersionLine> findByVersionIdOrderBySortOrderAsc(UUID versionId);
+
+	List<QuotationVersionLine> findByVersionIdIn(List<UUID> versionIds);
 }

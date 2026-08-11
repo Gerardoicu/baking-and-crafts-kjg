@@ -24,6 +24,28 @@
   outline-offset: 3px;
 }
 
+.backend-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(253, 247, 243, 0.42);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 1s ease;
+}
+
+.backend-loading-overlay app-loading-indicator {
+  display: block;
+  width: min(100%, 320px);
+}
+
+.backend-loading-overlay--fading {
+  opacity: 0;
+}
+
 .app-frame {
   display: grid;
   grid-template-columns: minmax(0, 304px) minmax(0, 1fr);
@@ -31,12 +53,6 @@
   min-height: 100dvh;
   background:
     radial-gradient(circle at top right, var(--kjg-background-blush), transparent 34rem),
-    linear-gradient(
-      135deg,
-      transparent 0 68%,
-      var(--kjg-background-ribbon) 68% 74%,
-      transparent 74%
-    ),
     var(--mat-sys-surface);
 }
 
@@ -78,8 +94,8 @@
   margin-bottom: 28px;
 }
 
-.brand-block__mark {
-  display: grid;
+.brand-block__avatar {
+  display: block;
   flex: 0 0 auto;
   place-items: center;
   width: 52px;
@@ -87,9 +103,7 @@
   border: 1px solid var(--kjg-brand-accent-pink);
   border-radius: 50%;
   background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-title-medium);
-  font-weight: 700;
+  object-fit: cover;
 }
 
 .brand-block__text {
@@ -120,7 +134,7 @@
 
 .navigation-link {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   min-height: 44px;
@@ -154,6 +168,18 @@
   overflow-wrap: anywhere;
 }
 
+.navigation-link__badge {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--kjg-brand-decorative-gold);
+  color: var(--kjg-brand-chocolate);
+  font: var(--mat-sys-label-small);
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
 .app-workspace {
   min-width: 0;
   overflow-x: clip;
@@ -173,16 +199,77 @@
   flex: 1 1 auto;
 }
 
+.toolbar-clock {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  max-width: min(46vw, 520px);
+  margin-inline-end: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--kjg-border-soft);
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--kjg-brand-chocolate);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toolbar-clock mat-icon {
+  flex: 0 0 auto;
+  color: var(--mat-sys-primary);
+}
+
+.toolbar-clock__date {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar-clock__time {
+  flex: 0 0 auto;
+  color: var(--mat-sys-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .menu-button {
   display: none;
 }
 
 .content-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   max-width: 1220px;
   min-height: calc(100dvh - 64px);
   margin: 0 auto;
   padding: 36px;
+}
+
+.content-stage::before {
+  content: "KJG";
+  position: absolute;
+  right: clamp(16px, 5vw, 54px);
+  bottom: clamp(18px, 5vw, 56px);
+  z-index: 0;
+  color: var(--kjg-brand-primary-berry);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(8rem, 22vw, 19rem);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 0.78;
+  letter-spacing: 0;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.content-stage > * {
+  position: relative;
+  z-index: 1;
 }
 
 .mobile-backdrop,
@@ -201,7 +288,8 @@
 
   .desktop-sidebar .brand-block__text,
   .desktop-sidebar .navigation-group h2,
-  .desktop-sidebar .navigation-link span {
+  .desktop-sidebar .navigation-link__text,
+  .desktop-sidebar .navigation-link__badge {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -221,6 +309,12 @@
 
   .content-stage {
     padding: 28px;
+  }
+
+  .content-stage::before {
+    right: 20px;
+    bottom: 28px;
+    font-size: clamp(7rem, 24vw, 13rem);
   }
 }
 
@@ -248,11 +342,30 @@
     overflow-x: clip;
   }
 
+  .content-stage::before {
+    right: 50%;
+    bottom: 22px;
+    font-size: clamp(5.75rem, 34vw, 9rem);
+    opacity: 0.07;
+    transform: translateX(50%);
+  }
+
   .toolbar-title {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .toolbar-clock {
+    gap: 6px;
+    max-width: none;
+    margin-inline-end: 4px;
+    padding: 6px 8px;
+  }
+
+  .toolbar-clock__date {
+    display: none;
   }
 
   .app-toolbar .session-action span {

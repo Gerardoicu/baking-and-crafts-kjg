@@ -11,7 +11,9 @@
 }
 
 .page-header div,
-.row div {
+.row-main,
+.row-meta,
+.row-actions {
   min-width: 0;
 }
 
@@ -52,11 +54,17 @@ h2 {
 .rows {
   display: grid;
   gap: 10px;
+  max-height: min(58dvh, 620px);
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .row {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto auto;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, auto) auto;
   gap: 14px;
   align-items: center;
   min-width: 0;
@@ -66,20 +74,67 @@ h2 {
   background: var(--mat-sys-surface-container-low);
 }
 
+.row-main,
+.row-meta {
+  display: grid;
+  gap: 4px;
+}
+
+.row-main p,
+.row-meta span {
+  margin: 0;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: end;
+}
+
+.row-actions a,
+.row-actions button {
+  min-height: 44px;
+}
+
+.new-quotation-label {
+  color: white !important;
+}
+
+.price-strong {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kjg-brand-decorative-gold) 24%, white);
+  color: var(--kjg-brand-chocolate);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.no-pdf {
+  min-height: 44px;
+  display: inline-grid;
+  align-items: center;
+}
+
 .pagination {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   justify-content: end;
+  padding-top: 2px;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 760px) {
   .page-header,
   .row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .row-actions,
   .pagination {
     justify-content: start;
   }

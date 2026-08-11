@@ -1,0 +1,12 @@
+<div class="image-lightbox" role="document">
+  <header>
+    <h2 mat-dialog-title>Vista ampliada</h2>
+    <button mat-icon-button type="button" aria-label="Cerrar vista ampliada" (click)="close()">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  </header>
+
+  <mat-dialog-content>
+    <img [src]="data.imageUrl" [alt]="data.alt" />
+  </mat-dialog-content>
+</div>

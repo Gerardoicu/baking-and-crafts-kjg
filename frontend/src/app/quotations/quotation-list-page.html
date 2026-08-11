@@ -3,39 +3,85 @@
     <div>
       <p>Cotizaciones</p>
       <h1 id="quotations-title">Cotizaciones</h1>
-      <span>Crea borradores, emite versiones y comparte PDF por WhatsApp.</span>
+      <span>Crea borradores, expide versiones y comparte PDF por WhatsApp.</span>
     </div>
-    <a mat-flat-button routerLink="/cotizaciones/nueva">
+    <button mat-flat-button class="kjg-button-primary" type="button" (click)="createQuotation()">
       <mat-icon aria-hidden="true">request_quote</mat-icon>
-      <span>Nueva cotización</span>
-    </a>
+      <span class="new-quotation-label">Nueva cotización</span>
+    </button>
   </header>
 
   @if (loadError()) {
     <p class="message" role="alert">No se pudieron cargar las cotizaciones.</p>
   } @else if (loading()) {
-    <p class="message">Cargando cotizaciones...</p>
+    <app-loading-indicator message="Cargando cotizaciones..." />
   } @else if (page().items.length === 0) {
     <p class="message">No hay cotizaciones registradas.</p>
   } @else {
+    @if (actionError()) {
+      <p class="message" role="alert">No se pudo completar la acción. Vuelve a intentarlo.</p>
+    }
     <div class="rows" role="list" aria-label="Cotizaciones registradas">
       @for (quotation of page().items; track quotation.id) {
         <article class="row" role="listitem">
-          <div>
+          <div class="row-main">
             <h2>{{ quotation.quotationNumber ?? 'Borrador sin número' }}</h2>
-            <p>Revision {{ quotation.currentRevision }} · {{ quotation.status === 'DRAFT' ? 'Borrador' : 'Emitida' }}</p>
+            <p>{{ quotation.clientName }}</p>
+            <p>Teléfono (WhatsApp): {{ quotation.clientPhone }}</p>
           </div>
-          <span>Actualizada {{ quotation.updatedAt | date: 'dd/MMM/yyyy' }}</span>
-          <a mat-button [routerLink]="['/cotizaciones', quotation.id, 'editar']">
-            {{ quotation.status === 'DRAFT' ? 'Editar borrador' : 'Ver / crear nueva revisión' }}
-          </a>
+          <div class="row-meta">
+            <span>{{ dateLabel(quotation) }} {{ dateValue(quotation) | date: 'dd/MMM/yyyy' }}</span>
+            <span>{{ quotation.status === 'DRAFT' ? 'Borrador' : 'Expedida' }}</span>
+            <span>Versión {{ quotation.currentRevision }}</span>
+            @if (quotation.total !== null) {
+              <span>Total <span class="price-strong">{{ quotation.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></span>
+            }
+          </div>
+          <div class="row-actions">
+            @if (quotation.status === 'DRAFT') {
+              <a mat-button class="kjg-button-edit" [routerLink]="['/cotizaciones', quotation.id, 'editar']">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+                <span>Editar borrador</span>
+              </a>
+            } @else {
+              @if (quotation.latestIssuedVersionId !== null && quotation.quotationNumber !== null && quotation.latestIssuedRevision !== null) {
+                <button
+                  mat-icon-button
+                  class="kjg-button-secondary"
+                  type="button"
+                  (click)="downloadPdf(quotation)"
+                  [attr.aria-label]="'Descargar PDF de ' + quotation.quotationNumber + ' versión ' + quotation.latestIssuedRevision"
+                  [matTooltip]="'Descargar PDF de ' + quotation.quotationNumber"
+                >
+                  <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  class="kjg-button-share"
+                  type="button"
+                  (click)="shareByWhatsApp(quotation)"
+                  [attr.aria-label]="'Compartir por WhatsApp ' + quotation.quotationNumber + ' versión ' + quotation.latestIssuedRevision"
+                  [matTooltip]="'Compartir por WhatsApp ' + quotation.quotationNumber"
+                >
+                  <mat-icon aria-hidden="true">send</mat-icon>
+                </button>
+              } @else {
+                <span class="no-pdf">PDF no disponible</span>
+              }
+              <button mat-button class="kjg-button-edit" type="button" (click)="createRevision(quotation)">
+                <mat-icon aria-hidden="true">edit_document</mat-icon>
+                <span>Crear nueva versión</span>
+              </button>
+              <a mat-button class="kjg-button-secondary" [routerLink]="['/cotizaciones', quotation.id, 'editar']">Ver historial</a>
+            }
+          </div>
         </article>
       }
     </div>
-    <div class="pagination" aria-label="Paginacion">
-      <button mat-stroked-button type="button" (click)="previousPage()" [disabled]="page().page === 0">Anterior</button>
-      <span>Pagina {{ page().page + 1 }} de {{ page().totalPages }}</span>
-      <button mat-stroked-button type="button" (click)="nextPage()" [disabled]="page().page + 1 >= page().totalPages">
+    <div class="pagination" aria-label="Paginación">
+      <button mat-stroked-button class="kjg-pagination-button" type="button" (click)="previousPage()" [disabled]="page().page === 0">Anterior</button>
+      <span>Página {{ page().page + 1 }} de {{ page().totalPages }}</span>
+      <button mat-stroked-button class="kjg-pagination-button" type="button" (click)="nextPage()" [disabled]="page().page + 1 >= page().totalPages">
         Siguiente
       </button>
     </div>

@@ -1,0 +1,20 @@
+<h2 mat-dialog-title>{{ isEditing ? 'Editar familia' : 'Nueva familia' }}</h2>
+<mat-dialog-content>
+  <form class="dialog-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="displayName" maxlength="80" />
+      @if (form.controls.displayName.hasError('required')) {
+        <mat-error>El nombre es obligatorio.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Orden</mat-label>
+      <input matInput type="number" formControlName="sortOrder" />
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button">Cancelar</button>
+  <button mat-flat-button type="button" (click)="save()">Guardar</button>
+</mat-dialog-actions>

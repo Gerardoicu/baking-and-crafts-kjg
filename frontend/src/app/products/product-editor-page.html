@@ -5,45 +5,48 @@
   </header>
 
   @if (loading()) {
-    <p class="editor-message">Cargando producto...</p>
+    <app-loading-indicator message="Cargando producto..." />
   } @else {
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-form-field appearance="outline">
-        <mat-label>Familia</mat-label>
-        <mat-select formControlName="familyId">
-          @for (family of selectableFamilies(); track family.id) {
-            <mat-option [value]="family.id">{{ family.displayName }}{{ family.active ? '' : ' (inactiva)' }}</mat-option>
+      <section class="editor-panel selector-panel" aria-labelledby="family-title">
+        <div>
+          <h2 id="family-title">Familia</h2>
+          @if (selectedFamily(); as family) {
+            <p>{{ family.active ? 'Activa' : 'Inactiva' }}</p>
+          } @else {
+            <p>Selecciona una familia.</p>
           }
-        </mat-select>
-        @if (form.controls.familyId.hasError('required')) {
-          <mat-error>Selecciona una familia.</mat-error>
-        }
-      </mat-form-field>
-
-      <section class="editor-panel" aria-labelledby="family-title">
-        <h2 id="family-title">Familias</h2>
-        <p>Agrega una familia desde el selector del producto.</p>
-        <div class="compact-form" [formGroup]="familyForm">
-          <mat-form-field appearance="outline">
-            <mat-label>Nueva familia</mat-label>
-            <input matInput formControlName="displayName" maxlength="80" />
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Orden</mat-label>
-            <input matInput type="number" formControlName="sortOrder" />
-          </mat-form-field>
-          <button mat-stroked-button type="button" (click)="createFamily()">Agregar familia</button>
         </div>
-        <div class="presentation-list" role="list" aria-label="Familias de productos">
-          @for (family of families(); track family.id) {
-            <div class="presentation-row" role="listitem">
-              <span>{{ family.displayName }}</span>
-              <span>{{ family.active ? 'Activa' : 'Inactiva' }}</span>
-              <button mat-button type="button" (click)="toggleFamily(family)">
-                {{ family.active ? 'Desactivar' : 'Reactivar' }}
-              </button>
-            </div>
-          }
+        <div class="selector-actions">
+          <mat-form-field appearance="outline">
+            <mat-label>Familia</mat-label>
+            <mat-select formControlName="familyId">
+              @for (family of selectableFamilies(); track family.id) {
+                <mat-option [value]="family.id">{{ family.displayName }}{{ family.active ? '' : ' (inactiva)' }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.familyId.hasError('required')) {
+              <mat-error>Selecciona una familia.</mat-error>
+            }
+          </mat-form-field>
+          <div class="icon-actions" aria-label="Acciones de familia">
+            <button mat-icon-button type="button" aria-label="Crear familia" matTooltip="Crear familia" (click)="createFamily()">
+              <mat-icon aria-hidden="true">add</mat-icon>
+            </button>
+            <button mat-icon-button type="button" aria-label="Editar familia seleccionada" matTooltip="Editar familia" [disabled]="selectedFamily() === null" (click)="editFamily()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="selectedFamily()?.active ? 'Desactivar familia seleccionada' : 'Reactivar familia seleccionada'"
+              [matTooltip]="selectedFamily()?.active ? 'Desactivar familia' : 'Reactivar familia'"
+              [disabled]="selectedFamily() === null"
+              (click)="toggleSelectedFamily()"
+            >
+              <mat-icon aria-hidden="true">{{ selectedFamily()?.active ? 'block' : 'restart_alt' }}</mat-icon>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -60,64 +63,83 @@
         <textarea matInput formControlName="description" rows="5" maxlength="1000"></textarea>
       </mat-form-field>
 
+      <section class="editor-panel" aria-labelledby="image-title">
+        <h2 id="image-title">Imagen del producto</h2>
+        <p>Imagen opcional. Usa JPEG, PNG o WebP de hasta 5 MB.</p>
+        <app-product-image-preview
+          [productId]="product()?.id ?? null"
+          [productName]="form.controls.name.value || product()?.name || 'producto'"
+          [hasImage]="product()?.image != null"
+          [imageUrl]="imagePreviewUrl()"
+          variant="preview"
+        />
+        @if (pendingImageSelected()) {
+          <p>Imagen seleccionada. Se subirá al guardar el producto.</p>
+        } @else if (imageValidationError()) {
+          <p class="editor-error" role="alert">{{ imageValidationError() }}</p>
+        } @else if (product()?.image) {
+          <p>{{ product()?.image?.originalFilename }} - {{ product()?.image?.sizeBytes }} bytes</p>
+          <button mat-button type="button" class="destructive-action" (click)="deleteImage()">Quitar imagen</button>
+        } @else {
+          <p>Sin imagen.</p>
+        }
+        <input
+          #imageInput
+          class="image-file-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Subir imagen JPEG, PNG o WebP"
+          (change)="uploadImage($event)"
+        />
+        <button mat-flat-button class="image-picker-button kjg-button-primary" type="button" (click)="imageInput.click()">
+          <mat-icon aria-hidden="true">add_photo_alternate</mat-icon>
+          <span>{{ product()?.image || pendingImageSelected() ? 'Reemplazar imagen' : 'Seleccionar imagen' }}</span>
+        </button>
+      </section>
+
       @if (product(); as savedProduct) {
-        <section class="editor-panel" aria-labelledby="image-title">
-          <h2 id="image-title">Imagen del producto</h2>
-          <p>Imagen opcional. Usa JPEG, PNG o WebP de hasta 5 MB.</p>
-          <div class="image-preview" aria-label="Vista previa de imagen del producto">
-            @if (imagePreviewUrl(); as preview) {
-              <img [src]="preview" alt="Vista previa del producto" />
+        <section class="editor-panel selector-panel" aria-labelledby="presentations-title">
+          <div>
+            <h2 id="presentations-title">Presentaciones y precios</h2>
+            @if (selectedPresentation(); as presentation) {
+              <p>
+                {{ presentation.active ? 'Activa' : 'Inactiva' }} ·
+                {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+              </p>
             } @else {
-              <span>KJG</span>
+              <p>No hay presentación seleccionada.</p>
             }
           </div>
-          @if (savedProduct.image) {
-            <p>{{ savedProduct.image.originalFilename }} - {{ savedProduct.image.sizeBytes }} bytes</p>
-            <button mat-button type="button" (click)="deleteImage()">Quitar imagen</button>
-          } @else {
-            <p>Sin imagen.</p>
-          }
-          <label class="image-input">
-            <span>{{ savedProduct.image ? 'Reemplazar imagen' : 'Seleccionar imagen' }}</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Subir imagen JPEG, PNG o WebP"
-              (change)="uploadImage($event)"
-            />
-          </label>
-        </section>
-
-        <section class="editor-panel" aria-labelledby="presentations-title">
-          <h2 id="presentations-title">Presentaciones y precios</h2>
-          <div class="compact-form" [formGroup]="presentationForm">
+          <div class="selector-actions">
             <mat-form-field appearance="outline">
               <mat-label>Presentación</mat-label>
-              <input matInput formControlName="label" maxlength="80" />
+              <mat-select [formControl]="selectedPresentationId">
+                @for (presentation of savedProduct.presentations; track presentation.id) {
+                  <mat-option [value]="presentation.id">
+                    {{ presentation.label }}{{ presentation.active ? '' : ' (inactiva)' }}
+                  </mat-option>
+                }
+              </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Precio MXN</mat-label>
-              <input matInput type="number" min="0.01" step="0.01" formControlName="currentPrice" />
-            </mat-form-field>
-            <button mat-stroked-button type="button" (click)="createPresentation()">Agregar presentación</button>
-          </div>
-
-          @if (savedProduct.presentations.length === 0) {
-            <p>No hay presentaciones registradas.</p>
-          } @else {
-            <div class="presentation-list" role="list" aria-label="Presentaciones del producto">
-              @for (presentation of savedProduct.presentations; track presentation.id) {
-                <div class="presentation-row" role="listitem">
-                  <span>{{ presentation.label }}</span>
-                  <span>{{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
-                  <span>{{ presentation.active ? 'Activa' : 'Inactiva' }}</span>
-                  <button mat-button type="button" (click)="togglePresentation(presentation.id, presentation.active)">
-                    {{ presentation.active ? 'Desactivar' : 'Reactivar' }}
-                  </button>
-                </div>
-              }
+            <div class="icon-actions" aria-label="Acciones de presentación">
+              <button mat-icon-button type="button" aria-label="Crear presentación" matTooltip="Crear presentación" (click)="createPresentation()">
+                <mat-icon aria-hidden="true">add</mat-icon>
+              </button>
+              <button mat-icon-button type="button" aria-label="Editar presentación seleccionada" matTooltip="Editar presentación" [disabled]="selectedPresentation() === null" (click)="editPresentation()">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="selectedPresentation()?.active ? 'Desactivar presentación seleccionada' : 'Reactivar presentación seleccionada'"
+                [matTooltip]="selectedPresentation()?.active ? 'Desactivar presentación' : 'Reactivar presentación'"
+                [disabled]="selectedPresentation() === null"
+                (click)="toggleSelectedPresentation()"
+              >
+                <mat-icon aria-hidden="true">{{ selectedPresentation()?.active ? 'block' : 'restart_alt' }}</mat-icon>
+              </button>
             </div>
-          }
+          </div>
         </section>
       }
 

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record QuotationDraftLineRequest(
+	UUID id,
+
 	@NotNull
 	UUID presentationId,
 

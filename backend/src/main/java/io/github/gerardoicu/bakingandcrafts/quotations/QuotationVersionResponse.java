@@ -22,6 +22,10 @@ public record QuotationVersionResponse(
 	List<QuotationVersionLineResponse> lines
 ) {
 	static QuotationVersionResponse from(QuotationVersion version, List<QuotationVersionLineResponse> lines) {
+		BigDecimal subtotal = MoneyValues.money(lines.stream()
+			.map(QuotationVersionLineResponse::lineTotal)
+			.reduce(BigDecimal.ZERO, BigDecimal::add));
+		BigDecimal total = MoneyValues.money(subtotal);
 		return new QuotationVersionResponse(
 			version.id(),
 			version.quotationNumber(),
@@ -31,9 +35,9 @@ public record QuotationVersionResponse(
 			version.clientName(),
 			version.clientPhone(),
 			version.depositPercent(),
-			version.subtotal(),
-			version.total(),
-			version.depositAmount(),
+			subtotal,
+			total,
+			MoneyValues.percentAmount(total, version.depositPercent()),
 			version.notes(),
 			lines
 		);

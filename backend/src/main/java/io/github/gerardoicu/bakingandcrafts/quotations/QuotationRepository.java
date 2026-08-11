@@ -25,7 +25,13 @@ interface QuotationRepository extends JpaRepository<Quotation, UUID> {
 			quotation.status,
 			quotation.currentRevision,
 			quotation.clientId,
-			quotation.updatedAt
+			null,
+			null,
+			quotation.updatedAt,
+			null,
+			null,
+			null,
+			null
 		)
 		from Quotation quotation
 		where (:clientId is null or quotation.clientId = :clientId)

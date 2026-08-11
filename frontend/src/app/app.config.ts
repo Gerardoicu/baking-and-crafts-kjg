@@ -11,6 +11,7 @@ import { provideRouter } from '@angular/router';
 import { initializeAuth } from './auth/auth-initializer';
 import { authInterceptor } from './auth/auth.interceptor';
 import { routes } from './app.routes';
+import { backendLoadingInterceptor } from './shell/backend-loading.interceptor';
 
 export const APP_LOCALE = 'es-MX' as const;
 export const APP_DEFAULT_CURRENCY_CODE = 'MXN' as const;
@@ -22,7 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
-      withInterceptors([authInterceptor])
+      withInterceptors([backendLoadingInterceptor, authInterceptor])
     ),
     provideRouter(routes),
     provideAppInitializer(initializeAuth)

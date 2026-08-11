@@ -2,6 +2,9 @@ package io.github.gerardoicu.bakingandcrafts.quotations;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -118,10 +121,13 @@ class Quotation {
 		this.updatedAt = now;
 	}
 
-	void createDraftRevision(Instant now) {
+	void createDraftRevision(QuotationVersion latestVersion, ZoneId businessZone, Instant now) {
 		this.status = QuotationStatus.DRAFT;
 		this.currentRevision += 1;
-		this.draftValidityDays = 5;
+		LocalDate issuedOn = latestVersion.issuedAt().atZone(businessZone).toLocalDate();
+		this.draftValidityDays = Math.max(1, (int) ChronoUnit.DAYS.between(issuedOn, latestVersion.expiresOn()));
+		this.draftDepositPercent = latestVersion.depositPercent();
+		this.draftNotes = latestVersion.notes();
 		this.updatedAt = now;
 	}
 

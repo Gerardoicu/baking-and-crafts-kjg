@@ -1,5 +1,6 @@
 package io.github.gerardoicu.bakingandcrafts.quotations;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -25,6 +26,9 @@ class QuotationDraftLine {
 	@Column(nullable = false)
 	private int quantity;
 
+	@Column(nullable = false, precision = 12, scale = 2, name = "quoted_unit_price")
+	private BigDecimal quotedUnitPrice;
+
 	@Column(length = 500, name = "customization_note")
 	private String customizationNote;
 
@@ -34,10 +38,11 @@ class QuotationDraftLine {
 	protected QuotationDraftLine() {
 	}
 
-	QuotationDraftLine(UUID quotationId, UUID presentationId, int quantity, String customizationNote, int sortOrder) {
+	QuotationDraftLine(UUID quotationId, UUID presentationId, int quantity, BigDecimal quotedUnitPrice, String customizationNote, int sortOrder) {
 		this.quotationId = quotationId;
 		this.presentationId = presentationId;
 		this.quantity = quantity;
+		this.quotedUnitPrice = MoneyValues.money(quotedUnitPrice);
 		this.customizationNote = clean(customizationNote);
 		this.sortOrder = sortOrder;
 	}
@@ -46,8 +51,16 @@ class QuotationDraftLine {
 		return id;
 	}
 
+	UUID quotationId() {
+		return quotationId;
+	}
+
 	UUID presentationId() {
 		return presentationId;
+	}
+
+	BigDecimal quotedUnitPrice() {
+		return quotedUnitPrice;
 	}
 
 	int quantity() {
@@ -60,6 +73,12 @@ class QuotationDraftLine {
 
 	int sortOrder() {
 		return sortOrder;
+	}
+
+	void update(int quantity, String customizationNote, int sortOrder) {
+		this.quantity = quantity;
+		this.customizationNote = clean(customizationNote);
+		this.sortOrder = sortOrder;
 	}
 
 	private String clean(String value) {

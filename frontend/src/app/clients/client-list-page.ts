@@ -11,7 +11,8 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 
 import { ClientApi } from './client-api';
-import { ClientActiveState, ClientPageResponse } from './client.models';
+import { ClientActiveState, ClientPageResponse, ClientSummaryResponse } from './client.models';
+import { LoadingIndicator } from '../shell/loading-indicator';
 
 const INITIAL_PAGE: ClientPageResponse = {
   items: [],
@@ -30,6 +31,7 @@ const INITIAL_PAGE: ClientPageResponse = {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    LoadingIndicator,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -68,12 +70,12 @@ export class ClientListPage {
     }
   }
 
-  protected deactivate(id: string): void {
-    this.api.deactivateClient(id).subscribe(() => this.reload(this.page().page));
-  }
+  protected toggleActive(client: ClientSummaryResponse): void {
+    const request$ = client.active
+      ? this.api.deactivateClient(client.id)
+      : this.api.reactivateClient(client.id);
 
-  protected reactivate(id: string): void {
-    this.api.reactivateClient(id).subscribe(() => this.reload(this.page().page));
+    request$.subscribe(() => this.reload(this.page().page));
   }
 
   private reload(page = 0): void {

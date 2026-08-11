@@ -50,9 +50,34 @@ form,
 
 .line-form {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) minmax(90px, 120px) minmax(160px, 1fr) auto;
+  grid-template-columns: minmax(180px, 1fr) minmax(320px, 1.65fr) minmax(90px, 120px) minmax(160px, 1fr) auto;
   gap: 10px;
   align-items: start;
+}
+
+.presentation-control {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.presentation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px;
+  border: 1px solid var(--kjg-border-soft);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+}
+
+.presentation-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 6px;
 }
 
 .line-list,
@@ -73,17 +98,59 @@ form,
 }
 
 .line-row {
-  grid-template-columns: minmax(180px, 1fr) auto auto auto auto;
+  grid-template-columns: minmax(180px, 1fr) auto auto auto auto auto;
+}
+
+.line-edit {
+  display: grid;
+  grid-column: span 5;
+  grid-template-columns: minmax(90px, 120px) minmax(180px, 1fr) auto auto;
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
 }
 
 .version-row {
   grid-template-columns: minmax(180px, 1fr) auto auto;
 }
 
+.issued-panel p {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.price-muted,
+.price-strong {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-muted {
+  color: var(--mat-sys-primary);
+  font-weight: 650;
+}
+
+.price-strong {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kjg-brand-decorative-gold) 24%, white);
+  color: var(--kjg-brand-chocolate);
+  font-weight: 800;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.actions button,
+.line-form button,
+.line-edit button,
+.version-row button,
+.issued-panel button {
+  min-height: 44px;
 }
 
 .message {
@@ -99,6 +166,8 @@ form,
 @media (max-width: 980px) {
   .form-grid,
   .line-form,
+  .presentation-control,
+  .line-edit,
   .line-row,
   .version-row {
     grid-template-columns: minmax(0, 1fr);

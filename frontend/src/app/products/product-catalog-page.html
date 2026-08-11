@@ -50,47 +50,49 @@
   @if (loadError()) {
     <p class="catalog-message" role="alert">No se pudo cargar el catálogo.</p>
   } @else if (loading()) {
-    <p class="catalog-message">Cargando catálogo...</p>
+    <app-loading-indicator message="Cargando catálogo..." />
   } @else if (page().items.length === 0) {
     <p class="catalog-message">No hay productos con esos filtros.</p>
   } @else {
     <div class="product-list" role="list" aria-label="Productos registrados">
       @for (product of page().items; track product.id) {
         <article class="product-row" role="listitem">
-          <div class="product-thumbnail" aria-hidden="true">
-            @if (thumbnailUrl(product.id); as thumbnail) {
-              <img [src]="thumbnail" [alt]="''" />
-            } @else {
-              <span>KJG</span>
-            }
-          </div>
+          <app-product-image-preview
+            [productId]="product.id"
+            [productName]="product.name"
+            [hasImage]="product.hasImage"
+            variant="thumbnail"
+          />
           <div>
             <h2>{{ product.name }}</h2>
             <p>{{ product.familyDisplayName }}</p>
           </div>
-          <span class="product-status" [class.product-status--inactive]="!product.active">
+          <button
+            class="product-status"
+            [class.product-status--inactive]="!product.active"
+            type="button"
+            [attr.aria-label]="product.active ? 'Desactivar ' + product.name : 'Reactivar ' + product.name"
+            [title]="product.active ? 'Desactivar producto' : 'Reactivar producto'"
+            (click)="toggleActive(product)"
+          >
             {{ product.active ? 'Activo' : 'Inactivo' }}
-          </span>
+          </button>
           <span class="product-date">Actualizado {{ product.updatedAt | date: 'dd/MMM/yyyy' }}</span>
           <div class="product-actions">
             <a mat-button [routerLink]="['/productos', product.id, 'editar']">Editar</a>
-            @if (product.active) {
-              <button mat-button type="button" (click)="deactivate(product.id)">Desactivar</button>
-            } @else {
-              <button mat-button type="button" (click)="reactivate(product.id)">Reactivar</button>
-            }
           </div>
         </article>
       }
     </div>
 
     <div class="catalog-pagination" aria-label="Paginación">
-      <button mat-stroked-button type="button" (click)="previousPage()" [disabled]="page().page === 0">
+      <button mat-stroked-button class="kjg-pagination-button" type="button" (click)="previousPage()" [disabled]="page().page === 0">
         Anterior
       </button>
       <span>Página {{ page().page + 1 }} de {{ page().totalPages }}</span>
       <button
         mat-stroked-button
+        class="kjg-pagination-button"
         type="button"
         (click)="nextPage()"
         [disabled]="page().page + 1 >= page().totalPages"

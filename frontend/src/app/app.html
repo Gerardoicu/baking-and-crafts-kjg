@@ -1,8 +1,14 @@
 <a class="skip-link" href="#main-content">Saltar al contenido</a>
 
+@if (backendLoading()) {
+  <div class="backend-loading-overlay" [class.backend-loading-overlay--fading]="backendLoadingFading()">
+    <app-loading-indicator message="Cargando..." [inline]="true" />
+  </div>
+}
+
 @if (!initialized()) {
   <main id="main-content" class="auth-loading" tabindex="-1" aria-live="polite">
-    <p>Cargando sesión...</p>
+    <app-loading-indicator message="Cargando sesión..." />
   </main>
 } @else if (!isAuthenticated()) {
   <router-outlet />
@@ -11,7 +17,7 @@
     @if (isAdmin()) {
       <aside class="desktop-sidebar" aria-label="Navegación principal">
         <div class="brand-block">
-          <span class="brand-block__mark" aria-hidden="true">KJG</span>
+          <img class="brand-block__avatar" src="/kjg-profile-avatar.png" alt="Identidad visual de KJG Repostería y Manualidades" />
           <span class="brand-block__text">
             <span>{{ applicationName }}</span>
             <small>{{ businessDisplayName }}</small>
@@ -42,6 +48,12 @@
 
         <span class="toolbar-spacer" aria-hidden="true"></span>
 
+        <div class="toolbar-clock" aria-label="Fecha y hora actual">
+          <mat-icon aria-hidden="true">schedule</mat-icon>
+          <span class="toolbar-clock__date">{{ toolbarDate() }}</span>
+          <span class="toolbar-clock__time">{{ toolbarTime() }}</span>
+        </div>
+
         <button mat-button type="button" class="session-action" (click)="logout()">
           <mat-icon aria-hidden="true">logout</mat-icon>
           <span>Cerrar sesión</span>
@@ -68,7 +80,7 @@
       aria-label="Navegación principal"
     >
       <div class="brand-block">
-        <span class="brand-block__mark" aria-hidden="true">KJG</span>
+        <img class="brand-block__avatar" src="/kjg-profile-avatar.png" alt="Identidad visual de KJG Repostería y Manualidades" />
         <span class="brand-block__text">
           <span>{{ applicationName }}</span>
           <small>{{ businessDisplayName }}</small>
@@ -102,7 +114,10 @@
             (click)="closeMobileNavigation()"
           >
             <mat-icon aria-hidden="true">{{ section.icon }}</mat-icon>
-            <span>{{ section.label }}</span>
+            <span class="navigation-link__text">{{ section.label }}</span>
+            @if (section.badgeLabel) {
+              <span class="navigation-link__badge">{{ section.badgeLabel }}</span>
+            }
           </a>
         }
       </section>

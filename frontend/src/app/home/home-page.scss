@@ -53,14 +53,19 @@ h1 {
   place-items: center;
   width: 152px;
   aspect-ratio: 1;
-  border: 1px dashed var(--kjg-brand-accent-pink);
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--kjg-brand-accent-pink) 52%, white);
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 30%, var(--kjg-brand-blush-container), transparent 36%),
-    var(--kjg-brand-cream-surface);
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-headline-large);
-  font-weight: 600;
+  background: var(--kjg-brand-cream-surface);
+  box-shadow: var(--kjg-elevation-subtle);
+  overflow: hidden;
+}
+
+.home-hero__mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .home-sections {

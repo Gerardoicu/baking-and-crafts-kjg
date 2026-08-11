@@ -86,6 +86,7 @@ describe('App', () => {
 
     expect(router.url).toBe('/');
     expect(compiled.querySelector('.app-toolbar')).not.toBeNull();
+    expect(compiled.querySelector('.toolbar-clock')?.textContent).toContain(':');
     expect(compiled.querySelector('.desktop-sidebar')).not.toBeNull();
     expect(compiled.querySelector('main h1')?.textContent).toContain('Agenda KJG');
     expect(compiled.textContent).toContain('Cerrar sesión');

@@ -32,6 +32,7 @@ class QuotationPdfGeneratorTests {
 			BigDecimal.valueOf(150).setScale(2),
 			"Nota cliente",
 			List.of(new QuotationVersionLineResponse(
+				UUID.fromString("26829caf-c24e-4d15-b041-04b92e0b7ac0"),
 				"Pastel",
 				"18 cm",
 				1,
