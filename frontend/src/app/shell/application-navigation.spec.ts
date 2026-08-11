@@ -54,4 +54,12 @@ describe('application navigation', () => {
     expect(unfinishedSections.every((section) => section.description.length > 24)).toBe(true);
     expect(findApplicationSection('customers').label).toBe('Clientes');
   });
+
+  it('marks only the newly implemented business modules with a reusable menu badge', () => {
+    const badgedSections = APPLICATION_SECTIONS
+      .filter((section) => section.badgeLabel === 'NEW')
+      .map((section) => section.id);
+
+    expect(badgedSections).toEqual(['quotes', 'customers', 'products']);
+  });
 });

@@ -19,7 +19,14 @@ export interface ProductSummaryResponse {
   updatedAt: string;
 }
 
-export interface ProductDetailResponse extends ProductSummaryResponse {
+export interface ProductDetailResponse {
+  id: string;
+  name: string;
+  familyId: string;
+  familyDisplayName: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
   description: string | null;
   image: ProductImageMetadataResponse | null;
   presentations: readonly ProductPresentationResponse[];

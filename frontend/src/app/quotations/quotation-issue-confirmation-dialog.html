@@ -1,0 +1,13 @@
+<h2 mat-dialog-title>Expedir cotización</h2>
+
+<mat-dialog-content>
+  <p>Al expedirla se conservarán sus datos y precios. La cotización ya no podrá editarse.</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button type="button" mat-button [mat-dialog-close]="false">Cancelar</button>
+  <button type="button" mat-flat-button color="primary" [mat-dialog-close]="true">
+    <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+    Expedir cotización y generar PDF
+  </button>
+</mat-dialog-actions>

@@ -3,24 +3,34 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, of, switchMap } from 'rxjs';
+import { filter, finalize, forkJoin, of, switchMap } from 'rxjs';
 
 import { ClientApi } from '../clients/client-api';
 import { ClientSummaryResponse } from '../clients/client.models';
 import { ProductCatalogApi } from '../products/product-catalog-api';
-import { ProductDetailResponse, ProductSummaryResponse } from '../products/product.models';
+import { ProductPresentationDialog } from '../products/product-presentation-dialog';
+import {
+  ProductDetailResponse,
+  ProductPresentationRequest,
+  ProductPresentationResponse,
+  ProductSummaryResponse,
+} from '../products/product.models';
 import { QuotationApi } from './quotation-api';
+import { QuotationIssueConfirmationDialog } from './quotation-issue-confirmation-dialog';
 import { QuotationDetailResponse, QuotationDraftLineRequest, QuotationShareResponse } from './quotation.models';
+import { LoadingIndicator } from '../shell/loading-indicator';
 
 interface EditableQuotationLine extends QuotationDraftLineRequest {
   productName: string;
   presentationLabel: string;
-  currentPrice: number;
+  quotedUnitPrice: number;
 }
 
 @Component({
@@ -28,11 +38,13 @@ interface EditableQuotationLine extends QuotationDraftLineRequest {
   imports: [
     CurrencyPipe,
     DatePipe,
+    LoadingIndicator,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatTooltipModule,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -47,6 +59,7 @@ export class QuotationEditorPage {
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly currentQuotationId = signal<string | null>(this.route.snapshot.paramMap.get('id'));
 
   protected readonly isEditing = this.currentQuotationId() !== null;
@@ -57,6 +70,11 @@ export class QuotationEditorPage {
   protected readonly clientsPage = signal<readonly ClientSummaryResponse[]>([]);
   protected readonly productsPage = signal<readonly ProductSummaryResponse[]>([]);
   protected readonly selectedProduct = signal<ProductDetailResponse | null>(null);
+  protected readonly selectedLinePresentationId = signal('');
+  protected readonly selectedLinePresentation = computed(() => this.selectedProduct()?.presentations.find(
+    (presentation) => presentation.id === this.selectedLinePresentationId(),
+  ) ?? null);
+  protected readonly editingLineIndex = signal<number | null>(null);
   protected readonly quotation = signal<QuotationDetailResponse | null>(null);
   protected readonly lines = signal<readonly EditableQuotationLine[]>([]);
   protected readonly share = signal<QuotationShareResponse | null>(null);
@@ -65,6 +83,7 @@ export class QuotationEditorPage {
   protected readonly form = this.formBuilder.group({
     clientId: ['', [Validators.required]],
     validityDays: [5, [Validators.required, Validators.min(1), Validators.max(90)]],
+    expirationDate: [localDateAfterDays(5), [Validators.required]],
     depositPercent: [50, [Validators.required, Validators.min(0), Validators.max(100)]],
     notes: ['', [Validators.maxLength(1000)]],
   });
@@ -74,8 +93,16 @@ export class QuotationEditorPage {
     quantity: [1, [Validators.required, Validators.min(1)]],
     customizationNote: ['', [Validators.maxLength(500)]],
   });
+  protected readonly lineEditForm = this.formBuilder.group({
+    quantity: [1, [Validators.required, Validators.min(1)]],
+    customizationNote: ['', [Validators.maxLength(500)]],
+  });
 
   constructor() {
+    this.lineForm.controls.presentationId.valueChanges.pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((presentationId) => this.selectedLinePresentationId.set(presentationId));
+
     forkJoin({
       clients: this.clients.listClients({ search: '', activeState: 'ACTIVE', page: 0, size: 100 }),
       products: this.products.listProducts({ search: '', familyId: '', activeState: 'ACTIVE', page: 0, size: 100, sort: 'NAME' }),
@@ -99,10 +126,53 @@ export class QuotationEditorPage {
     const productId = this.lineForm.controls.productId.value;
     if (productId === '') {
       this.selectedProduct.set(null);
+      this.lineForm.controls.presentationId.setValue('');
       return;
     }
     this.products.findProduct(productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (product) => this.selectedProduct.set(product),
+      next: (product) => {
+        this.selectedProduct.set(product);
+        this.lineForm.controls.presentationId.setValue('');
+      },
+      error: () => this.saveError.set(true),
+    });
+  }
+
+  protected createLinePresentation(): void {
+    const product = this.selectedProduct();
+    if (product === null) {
+      return;
+    }
+
+    this.dialog.open<ProductPresentationDialog, { presentation: null }, ProductPresentationRequest>(
+      ProductPresentationDialog,
+      { data: { presentation: null }, width: 'min(420px, calc(100vw - 32px))' },
+    ).afterClosed().pipe(
+      filter((request): request is ProductPresentationRequest => request !== undefined),
+      switchMap((request) => this.products.createPresentation(product.id, request)),
+      switchMap((presentation) => this.refreshSelectedProduct(product.id, presentation.id)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      error: () => this.saveError.set(true),
+    });
+  }
+
+  protected editLinePresentation(): void {
+    const product = this.selectedProduct();
+    const presentation = this.selectedLinePresentation();
+    if (product === null || presentation === null) {
+      return;
+    }
+
+    this.dialog.open<ProductPresentationDialog, { presentation: ProductPresentationResponse }, ProductPresentationRequest>(
+      ProductPresentationDialog,
+      { data: { presentation }, width: 'min(420px, calc(100vw - 32px))' },
+    ).afterClosed().pipe(
+      filter((request): request is ProductPresentationRequest => request !== undefined),
+      switchMap((request) => this.products.updatePresentation(product.id, presentation.id, request)),
+      switchMap((updated) => this.refreshSelectedProduct(product.id, updated.id)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       error: () => this.saveError.set(true),
     });
   }
@@ -121,21 +191,61 @@ export class QuotationEditorPage {
     this.lines.update((current) => [
       ...current,
       {
+        id: null,
         presentationId: presentation.id,
         productName: product.name,
         presentationLabel: presentation.label,
-        currentPrice: Number(presentation.currentPrice),
+        quotedUnitPrice: Number(presentation.currentPrice),
         quantity: this.lineForm.controls.quantity.value,
         customizationNote: this.lineForm.controls.customizationNote.value.trim() || null,
       },
     ]);
     this.lineForm.reset({ productId: '', presentationId: '', quantity: 1, customizationNote: '' });
     this.selectedProduct.set(null);
+    this.cancelLineEdit();
+  }
+
+  protected startLineEdit(index: number): void {
+    const line = this.lines()[index];
+    if (line === undefined) {
+      return;
+    }
+    this.editingLineIndex.set(index);
+    this.lineEditForm.setValue({
+      quantity: line.quantity,
+      customizationNote: line.customizationNote ?? '',
+    });
+  }
+
+  protected saveLineEdit(): void {
+    const index = this.editingLineIndex();
+    if (index === null || this.lineEditForm.invalid) {
+      this.lineEditForm.markAllAsTouched();
+      return;
+    }
+    const value = this.lineEditForm.getRawValue();
+    this.lines.update((current) => current.map((line, candidateIndex) => {
+      if (candidateIndex !== index) {
+        return line;
+      }
+      return {
+        ...line,
+        quantity: value.quantity,
+        customizationNote: value.customizationNote.trim() || null,
+      };
+    }));
+    this.cancelLineEdit();
+  }
+
+  protected cancelLineEdit(): void {
+    this.editingLineIndex.set(null);
+    this.lineEditForm.reset({ quantity: 1, customizationNote: '' });
   }
 
   protected removeLine(index: number): void {
     this.lines.update((current) => current.filter((_, candidateIndex) => candidateIndex !== index)
       .map((line) => ({ ...line })));
+    this.cancelLineEdit();
   }
 
   protected saveDraft(): void {
@@ -173,7 +283,9 @@ export class QuotationEditorPage {
       this.saveDraft();
       return;
     }
-    this.quotations.issue(quotation.id).pipe(
+    this.dialog.open(QuotationIssueConfirmationDialog, { width: 'min(440px, calc(100vw - 32px))' }).afterClosed().pipe(
+      filter((confirmed) => confirmed === true),
+      switchMap(() => this.quotations.issue(quotation.id)),
       switchMap(() => this.quotations.findQuotation(quotation.id)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -191,7 +303,7 @@ export class QuotationEditorPage {
     if (quotation === null) {
       return;
     }
-	this.quotations.createRevision(quotation.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.quotations.createRevision(quotation.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (updated) => {
         this.applyQuotation(updated);
         this.actionMessage.set('Nueva revisión en borrador creada.');
@@ -205,8 +317,12 @@ export class QuotationEditorPage {
     if (quotation === null) {
       return;
     }
+    this.saveError.set(false);
     this.quotations.share(quotation.id, versionId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (share) => this.share.set(share),
+      next: (share) => {
+        this.share.set(share);
+        openExternalUrl(share.whatsappUrl);
+      },
       error: () => this.saveError.set(true),
     });
   }
@@ -236,10 +352,11 @@ export class QuotationEditorPage {
     const value = this.form.getRawValue();
     return {
       clientId: value.clientId,
-      validityDays: value.validityDays,
+      validityDays: daysUntil(value.expirationDate),
       depositPercent: value.depositPercent,
       notes: value.notes.trim() || null,
       lines: this.lines().map((line) => ({
+        id: line.id,
         presentationId: line.presentationId,
         quantity: line.quantity,
         customizationNote: line.customizationNote,
@@ -251,17 +368,68 @@ export class QuotationEditorPage {
     this.quotation.set(quotation);
     this.form.setValue({
       clientId: quotation.clientId,
-      validityDays: quotation.draftValidityDays,
-      depositPercent: Number(quotation.draftDepositPercent),
-      notes: quotation.draftNotes ?? '',
+      validityDays: quotation.validityDays,
+      expirationDate: localDateAfterDays(quotation.validityDays),
+      depositPercent: Number(quotation.depositPercent),
+      notes: quotation.notes ?? '',
     });
     this.lines.set(quotation.draftLines.map((line) => ({
+      id: line.id,
       presentationId: line.presentationId,
       productName: line.productName,
       presentationLabel: line.presentationLabel,
-      currentPrice: Number(line.currentPrice),
+      quotedUnitPrice: Number(line.quotedUnitPrice),
       quantity: line.quantity,
       customizationNote: line.customizationNote,
     })));
+    this.cancelLineEdit();
   }
+
+  private refreshSelectedProduct(productId: string, selectedPresentationId: string): ReturnType<ProductCatalogApi['findProduct']> {
+    return this.products.findProduct(productId).pipe(
+      switchMap((product) => {
+        this.selectedProduct.set(product);
+        this.lineForm.controls.presentationId.setValue(selectedPresentationId);
+        return of(product);
+      }),
+    );
+  }
+}
+
+function localDateAfterDays(days: number): string {
+  const date = localToday();
+  date.setDate(date.getDate() + days);
+  return formatLocalDate(date);
+}
+
+function daysUntil(dateValue: string): number {
+  const target = parseLocalDate(dateValue);
+  const today = localToday();
+  const millisecondsPerDay = 86_400_000;
+  return Math.max(1, Math.round((target.getTime() - today.getTime()) / millisecondsPerDay));
+}
+
+function localToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function parseLocalDate(dateValue: string): Date {
+  const [year, month, day] = dateValue.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function openExternalUrl(url: string): void {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener';
+  anchor.click();
 }

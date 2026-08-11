@@ -20,6 +20,9 @@ class QuotationVersionLine {
 	@Column(nullable = false, name = "version_id")
 	private UUID versionId;
 
+	@Column(name = "presentation_id")
+	private UUID presentationId;
+
 	@Column(nullable = false, length = 120, name = "product_name")
 	private String productName;
 
@@ -44,8 +47,9 @@ class QuotationVersionLine {
 	protected QuotationVersionLine() {
 	}
 
-	QuotationVersionLine(UUID versionId, String productName, String presentationLabel, int quantity, BigDecimal unitPrice, BigDecimal lineTotal, String customizationNote, int sortOrder) {
+	QuotationVersionLine(UUID versionId, UUID presentationId, String productName, String presentationLabel, int quantity, BigDecimal unitPrice, BigDecimal lineTotal, String customizationNote, int sortOrder) {
 		this.versionId = versionId;
+		this.presentationId = presentationId;
 		this.productName = productName;
 		this.presentationLabel = presentationLabel;
 		this.quantity = quantity;
@@ -55,8 +59,20 @@ class QuotationVersionLine {
 		this.sortOrder = sortOrder;
 	}
 
+	UUID id() {
+		return id;
+	}
+
+	UUID versionId() {
+		return versionId;
+	}
+
 	String productName() {
 		return productName;
+	}
+
+	UUID presentationId() {
+		return presentationId;
 	}
 
 	String presentationLabel() {
@@ -77,5 +93,9 @@ class QuotationVersionLine {
 
 	String customizationNote() {
 		return customizationNote;
+	}
+
+	int sortOrder() {
+		return sortOrder;
 	}
 }

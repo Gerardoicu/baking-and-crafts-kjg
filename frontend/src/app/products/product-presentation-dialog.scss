@@ -1,0 +1,23 @@
+.dialog-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(120px, 150px);
+  gap: 12px;
+  width: min(390px, calc(100vw - 56px));
+  min-width: 0;
+}
+
+.presentation-field,
+.price-field {
+  min-width: 0;
+}
+
+.price-field input {
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .dialog-form {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(320px, calc(100vw - 48px));
+  }
+}

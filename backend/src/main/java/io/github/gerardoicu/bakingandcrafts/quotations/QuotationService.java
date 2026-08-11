@@ -7,9 +7,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -71,7 +74,7 @@ class QuotationService {
 			clientId,
 			PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by(Sort.Order.desc("updatedAt")))
 		);
-		return new QuotationPageResponse(result.getContent(), result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+		return new QuotationPageResponse(enrichSummaries(result.getContent()), result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
 	}
 
 	@Transactional
@@ -131,7 +134,7 @@ class QuotationService {
 		else {
 			quotation.markIssued(quotation.quotationNumber(), now);
 		}
-		BigDecimal subtotal = total(lines, snapshots);
+		BigDecimal subtotal = total(lines);
 		BigDecimal total = MoneyValues.money(subtotal);
 		BigDecimal deposit = MoneyValues.percentAmount(total, quotation.draftDepositPercent());
 		QuotationVersion version = versions.save(new QuotationVersion(
@@ -158,7 +161,27 @@ class QuotationService {
 		if (quotation.status() == QuotationStatus.DRAFT) {
 			return detail(quotation);
 		}
-		quotation.createDraftRevision(Instant.now());
+		QuotationVersion latestVersion = latestVersion(id);
+		List<QuotationVersionLine> latestLines = versionLines.findByVersionIdOrderBySortOrderAsc(latestVersion.id());
+		if (latestLines.stream().anyMatch(line -> line.presentationId() == null)) {
+			throw new QuotationException(
+				QuotationErrorCode.QUOTATION_PRESENTATION_UNAVAILABLE,
+				HttpStatus.CONFLICT,
+				"Previous quotation version cannot be copied because its product presentation reference is unavailable."
+			);
+		}
+		quotation.createDraftRevision(latestVersion, BUSINESS_ZONE, Instant.now());
+		draftLines.deleteByQuotationId(id);
+		draftLines.saveAll(latestLines.stream()
+			.map(line -> new QuotationDraftLine(
+				id,
+				line.presentationId(),
+				line.quantity(),
+				line.unitPrice(),
+				line.customizationNote(),
+				line.sortOrder()
+			))
+			.toList());
 		return detail(quotation);
 	}
 
@@ -219,22 +242,51 @@ class QuotationService {
 		if (requests == null || requests.isEmpty()) {
 			throw new QuotationException(QuotationErrorCode.QUOTATION_LINES_REQUIRED, HttpStatus.BAD_REQUEST, "Quotation requires at least one line.");
 		}
-		validatePresentations(requests.stream().map(QuotationDraftLineRequest::presentationId).toList());
-		draftLines.deleteByQuotationId(quotation.id());
+		List<QuotationDraftLine> existing = draftLines.findByQuotationIdOrderBySortOrderAsc(quotation.id());
+		Map<UUID, QuotationDraftLine> existingById = existing.stream()
+			.collect(Collectors.toMap(QuotationDraftLine::id, Function.identity()));
+		List<UUID> requestedExistingIds = requests.stream()
+			.map(QuotationDraftLineRequest::id)
+			.filter(Objects::nonNull)
+			.toList();
+		if (requestedExistingIds.stream().distinct().count() != requestedExistingIds.size()) {
+			throw new QuotationException(QuotationErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, "Quotation line IDs must be unique.");
+		}
+		if (!existingById.keySet().containsAll(requestedExistingIds)) {
+			throw new QuotationException(QuotationErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, "Quotation line does not belong to this draft.");
+		}
+		for (QuotationDraftLineRequest request : requests) {
+			if (request.id() != null && !existingById.get(request.id()).presentationId().equals(request.presentationId())) {
+				throw new QuotationException(QuotationErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, "Existing quotation line presentation cannot be changed.");
+			}
+		}
+		List<UUID> newPresentationIds = requests.stream()
+			.filter(request -> request.id() == null)
+			.map(QuotationDraftLineRequest::presentationId)
+			.toList();
+		Map<UUID, SellablePresentationSnapshot> newSnapshots = newPresentationIds.isEmpty()
+			? Map.of()
+			: activePresentationSnapshots(newPresentationIds);
+		List<QuotationDraftLine> omitted = existing.stream()
+			.filter(line -> !requestedExistingIds.contains(line.id()))
+			.toList();
+		draftLines.deleteAll(omitted);
 		for (int index = 0; index < requests.size(); index++) {
 			QuotationDraftLineRequest request = requests.get(index);
-			draftLines.save(new QuotationDraftLine(
-				quotation.id(),
-				request.presentationId(),
-				request.quantity(),
-				request.customizationNote(),
-				index + 1
-			));
+			if (request.id() == null) {
+				draftLines.save(new QuotationDraftLine(
+					quotation.id(),
+					request.presentationId(),
+					request.quantity(),
+					newSnapshots.get(request.presentationId()).currentPrice(),
+					request.customizationNote(),
+					index + 1
+				));
+			}
+			else {
+				existingById.get(request.id()).update(request.quantity(), request.customizationNote(), index + 1);
+			}
 		}
-	}
-
-	private void validatePresentations(Collection<UUID> presentationIds) {
-		activePresentationSnapshots(presentationIds);
 	}
 
 	private Map<UUID, SellablePresentationSnapshot> activePresentationSnapshots(Collection<UUID> presentationIds) {
@@ -260,23 +312,95 @@ class QuotationService {
 		return "COT-" + year + "-" + String.format("%06d", sequence.nextValue());
 	}
 
-	private BigDecimal total(List<QuotationDraftLine> lines, Map<UUID, SellablePresentationSnapshot> snapshots) {
+	private BigDecimal total(List<QuotationDraftLine> lines) {
 		return MoneyValues.money(lines.stream()
-			.map(line -> MoneyValues.lineTotal(snapshots.get(line.presentationId()).currentPrice(), line.quantity()))
+			.map(line -> MoneyValues.lineTotal(line.quotedUnitPrice(), line.quantity()))
 			.reduce(BigDecimal.ZERO, BigDecimal::add));
 	}
 
 	private QuotationVersionLine versionLine(UUID versionId, QuotationDraftLine line, SellablePresentationSnapshot snapshot) {
 		return new QuotationVersionLine(
 			versionId,
+			line.presentationId(),
 			snapshot.productName(),
 			snapshot.presentationLabel(),
 			line.quantity(),
-			MoneyValues.money(snapshot.currentPrice()),
-			MoneyValues.lineTotal(snapshot.currentPrice(), line.quantity()),
+			MoneyValues.money(line.quotedUnitPrice()),
+			MoneyValues.lineTotal(line.quotedUnitPrice(), line.quantity()),
 			line.customizationNote(),
 			line.sortOrder()
 		);
+	}
+
+	private List<QuotationSummaryResponse> enrichSummaries(List<QuotationSummaryResponse> summaries) {
+		if (summaries.isEmpty()) {
+			return summaries;
+		}
+		Map<UUID, io.github.gerardoicu.bakingandcrafts.clients.ClientSnapshot> clientsById = clients.clients(summaries.stream()
+			.map(QuotationSummaryResponse::clientId)
+			.collect(Collectors.toSet()));
+		List<UUID> quotationIds = summaries.stream().map(QuotationSummaryResponse::id).toList();
+		Map<UUID, QuotationVersion> latestByQuotationId = versions.findByQuotationIdIn(quotationIds).stream()
+			.collect(Collectors.groupingBy(
+				QuotationVersion::quotationId,
+				Collectors.collectingAndThen(
+					Collectors.maxBy(Comparator.comparingInt(QuotationVersion::revision)),
+					optional -> optional.orElse(null)
+				)
+			));
+		List<UUID> latestVersionIds = latestByQuotationId.values().stream()
+			.filter(Objects::nonNull)
+			.map(QuotationVersion::id)
+			.toList();
+		Map<UUID, BigDecimal> latestTotalsByVersionId = latestVersionIds.isEmpty()
+			? Map.of()
+			: versionLines.findByVersionIdIn(latestVersionIds).stream()
+				.collect(Collectors.groupingBy(
+					QuotationVersionLine::versionId,
+					Collectors.reducing(
+						BigDecimal.ZERO,
+						QuotationVersionLine::lineTotal,
+						BigDecimal::add
+					)
+				));
+		Map<UUID, BigDecimal> draftTotals = draftLines.findByQuotationIdIn(quotationIds).stream()
+			.collect(Collectors.groupingBy(
+				QuotationDraftLine::quotationId,
+				Collectors.reducing(
+					BigDecimal.ZERO,
+					line -> MoneyValues.lineTotal(line.quotedUnitPrice(), line.quantity()),
+					BigDecimal::add
+				)
+			));
+		return summaries.stream()
+			.map(summary -> {
+				io.github.gerardoicu.bakingandcrafts.clients.ClientSnapshot client = clientsById.get(summary.clientId());
+				QuotationVersion latest = latestByQuotationId.get(summary.id());
+				BigDecimal total = latest == null
+					? MoneyValues.money(draftTotals.getOrDefault(summary.id(), BigDecimal.ZERO))
+					: MoneyValues.money(latestTotalsByVersionId.getOrDefault(latest.id(), latest.total()));
+				return new QuotationSummaryResponse(
+					summary.id(),
+					summary.quotationNumber(),
+					summary.status(),
+					summary.currentRevision(),
+					summary.clientId(),
+					client == null ? "" : client.name(),
+					client == null ? "" : client.phone(),
+					summary.updatedAt(),
+					latest == null ? null : latest.id(),
+					latest == null ? null : latest.revision(),
+					latest == null ? null : latest.issuedAt(),
+					total
+				);
+			})
+			.toList();
+	}
+
+	private QuotationVersion latestVersion(UUID quotationId) {
+		return versions.findByQuotationIdOrderByRevisionAsc(quotationId).stream()
+			.max(Comparator.comparingInt(QuotationVersion::revision))
+			.orElseThrow(() -> new QuotationException(QuotationErrorCode.QUOTATION_VERSION_NOT_FOUND, HttpStatus.NOT_FOUND, "Quotation version was not found."));
 	}
 
 	private QuotationDetailResponse detail(Quotation quotation) {

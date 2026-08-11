@@ -13,6 +13,18 @@
   box-shadow: var(--kjg-elevation-subtle);
 }
 
+.login-logo {
+  display: block;
+  width: clamp(92px, 24vw, 132px);
+  aspect-ratio: 1;
+  margin: 0 auto 18px;
+  border: 2px solid var(--kjg-brand-accent-pink);
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  object-fit: cover;
+  box-shadow: var(--kjg-elevation-subtle);
+}
+
 .login-eyebrow {
   margin: 0 0 8px;
   color: var(--mat-sys-primary);

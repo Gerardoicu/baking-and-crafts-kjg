@@ -11,7 +11,7 @@ public record QuotationDraftLineResponse(
 	UUID presentationId,
 	String productName,
 	String presentationLabel,
-	BigDecimal currentPrice,
+	BigDecimal quotedUnitPrice,
 	int quantity,
 	String customizationNote,
 	int sortOrder
@@ -22,7 +22,7 @@ public record QuotationDraftLineResponse(
 			line.presentationId(),
 			snapshot.productName(),
 			snapshot.presentationLabel(),
-			snapshot.currentPrice(),
+			line.quotedUnitPrice(),
 			line.quantity(),
 			line.customizationNote(),
 			line.sortOrder()

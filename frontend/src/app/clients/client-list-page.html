@@ -5,9 +5,9 @@
       <h1 id="clients-title">Clientes</h1>
       <span>Registra datos reales para cotizaciones y seguimiento.</span>
     </div>
-    <a mat-flat-button routerLink="/clientes/nuevo">
+    <a mat-flat-button class="kjg-button-primary" routerLink="/clientes/nuevo">
       <mat-icon aria-hidden="true">person_add</mat-icon>
-      <span>Nuevo cliente</span>
+      <span class="new-client-label">Nuevo cliente</span>
     </a>
   </header>
 
@@ -29,7 +29,7 @@
   @if (loadError()) {
     <p class="message" role="alert">No se pudieron cargar los clientes.</p>
   } @else if (loading()) {
-    <p class="message">Cargando clientes...</p>
+    <app-loading-indicator message="Cargando clientes..." />
   } @else if (page().items.length === 0) {
     <p class="message">No hay clientes con esos filtros.</p>
   } @else {
@@ -41,23 +41,27 @@
             <p>Teléfono (WhatsApp): {{ client.phone }}</p>
             <p>Cumpleaños: {{ client.birthday | date: 'dd/MMM' }}</p>
           </div>
-          <span class="status" [class.status--inactive]="!client.active">{{ client.active ? 'Activo' : 'Inactivo' }}</span>
+          <button
+            class="status"
+            [class.status--inactive]="!client.active"
+            type="button"
+            [attr.aria-label]="client.active ? 'Desactivar ' + client.name : 'Reactivar ' + client.name"
+            [title]="client.active ? 'Desactivar cliente' : 'Reactivar cliente'"
+            (click)="toggleActive(client)"
+          >
+            {{ client.active ? 'Activo' : 'Inactivo' }}
+          </button>
           <span>Actualizado {{ client.updatedAt | date: 'dd/MMM/yyyy' }}</span>
           <div class="actions">
             <a mat-button [routerLink]="['/clientes', client.id, 'editar']">Editar</a>
-            @if (client.active) {
-              <button mat-button type="button" (click)="deactivate(client.id)">Desactivar</button>
-            } @else {
-              <button mat-button type="button" (click)="reactivate(client.id)">Reactivar</button>
-            }
           </div>
         </article>
       }
     </div>
     <div class="pagination" aria-label="Paginacion">
-      <button mat-stroked-button type="button" (click)="previousPage()" [disabled]="page().page === 0">Anterior</button>
+      <button mat-stroked-button class="kjg-pagination-button" type="button" (click)="previousPage()" [disabled]="page().page === 0">Anterior</button>
       <span>Pagina {{ page().page + 1 }} de {{ page().totalPages }}</span>
-      <button mat-stroked-button type="button" (click)="nextPage()" [disabled]="page().page + 1 >= page().totalPages">
+      <button mat-stroked-button class="kjg-pagination-button" type="button" (click)="nextPage()" [disabled]="page().page + 1 >= page().totalPages">
         Siguiente
       </button>
     </div>

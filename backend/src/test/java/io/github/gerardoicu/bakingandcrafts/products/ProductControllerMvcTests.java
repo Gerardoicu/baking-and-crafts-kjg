@@ -5,9 +5,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -62,14 +63,23 @@ class ProductControllerMvcTests {
 	@Test
 	void productCatalogAllowsAdminRole() throws Exception {
 		when(productService.searchProducts("", null, ProductActiveState.ACTIVE, 0, 20, ProductSort.NAME))
-			.thenReturn(new ProductCatalogPageResponse(List.of(), 0, 20, 0, 0));
+			.thenReturn(new ProductCatalogPageResponse(List.of(
+				new ProductSummaryResponse(
+					PRODUCT_ID,
+					"Pastel de vainilla",
+					FAMILY_ID,
+					"Pasteles",
+					true,
+					Instant.parse("2026-08-09T00:00:00Z"),
+					true
+				)
+			), 0, 20, 1, 1));
 
 		mockMvc.perform(get("/api/v1/products")
 				.with(jwt().authorities(new SimpleGrantedAuthority(ApplicationRole.ADMIN.authority()))))
 			.andExpect(status().isOk())
-			.andExpect(content().json("""
-				{"items":[],"page":0,"size":20,"totalElements":0,"totalPages":0}
-				"""));
+			.andExpect(jsonPath("$.items[0].hasImage").value(true))
+			.andExpect(jsonPath("$.items[0].name").value("Pastel de vainilla"));
 	}
 
 	@Test
@@ -117,6 +127,29 @@ class ProductControllerMvcTests {
 					"""))
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value(ProductCatalogErrorCode.PRODUCT_NAME_CONFLICT.name()));
+	}
+
+	@Test
+	void oversizedMultipartUsesProductLocalProblemDetail() throws Exception {
+		when(productService.replaceImage(eq(PRODUCT_ID), any()))
+			.thenThrow(new ProductCatalogException(
+				ProductCatalogErrorCode.PRODUCT_IMAGE_INVALID,
+				org.springframework.http.HttpStatus.BAD_REQUEST,
+				"Product image must be a JPEG, PNG, or WebP file up to 5 MB."
+			));
+
+		MockMultipartFile image = new MockMultipartFile(
+			"file",
+			"pastel.png",
+			"image/png",
+			new byte[] { (byte) 0x89, 0x50, 0x4e, 0x47 }
+		);
+
+		mockMvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/v1/products/{id}/image", PRODUCT_ID)
+				.file(image)
+				.with(jwt().authorities(new SimpleGrantedAuthority(ApplicationRole.ADMIN.authority()))))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value(ProductCatalogErrorCode.PRODUCT_IMAGE_INVALID.name()));
 	}
 
 	private ProductDetailResponse productDetail(boolean active) {

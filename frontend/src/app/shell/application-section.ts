@@ -26,6 +26,7 @@ export interface ApplicationSection {
   readonly id: ApplicationSectionId;
   readonly groupId: ApplicationSectionGroupId;
   readonly label: string;
+  readonly badgeLabel?: string;
   readonly path: string;
   readonly icon: string;
   readonly description: string;

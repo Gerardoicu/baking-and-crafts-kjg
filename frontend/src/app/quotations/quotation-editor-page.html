@@ -5,15 +5,16 @@
   </header>
 
   @if (loading()) {
-    <p class="message">Cargando cotización...</p>
+    <app-loading-indicator message="Cargando cotización..." />
   } @else {
     @if (isIssued()) {
-      <section class="panel" aria-labelledby="issued-title">
-        <h2 id="issued-title">Cotización emitida</h2>
-        <p>Esta cotización ya fue emitida y no se puede modificar directamente.</p>
+      <section class="panel issued-panel" aria-labelledby="issued-title">
+        <h2 id="issued-title">Cotización expedida</h2>
+        <p>Esta cotización ya fue expedida y no se puede modificar directamente.</p>
+        <p>Se creará un borrador editable sin modificar la versión expedida.</p>
         <button mat-flat-button type="button" (click)="newRevision()">
           <mat-icon aria-hidden="true">edit_document</mat-icon>
-          <span>Crear nueva revisión</span>
+          <span>Crear nueva versión</span>
         </button>
       </section>
     } @else {
@@ -32,8 +33,11 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>Vigencia en días</mat-label>
-            <input matInput type="number" min="1" formControlName="validityDays" />
+            <mat-label>Vence el</mat-label>
+            <input matInput type="date" formControlName="expirationDate" />
+            @if (form.controls.expirationDate.hasError('required')) {
+              <mat-error>Selecciona la fecha de vencimiento.</mat-error>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -59,18 +63,47 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>Presentación</mat-label>
-              <mat-select formControlName="presentationId">
-                @for (presentation of selectedProduct()?.presentations ?? []; track presentation.id) {
-                  @if (presentation.active) {
-                    <mat-option [value]="presentation.id">
-                      {{ presentation.label }} - {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
-                    </mat-option>
-                  }
-                }
-              </mat-select>
-            </mat-form-field>
+            @if (selectedProduct() !== null) {
+              <div class="presentation-control">
+                <mat-form-field appearance="outline">
+                  <mat-label>Presentación</mat-label>
+                  <mat-select formControlName="presentationId">
+                    @for (presentation of selectedProduct()?.presentations ?? []; track presentation.id) {
+                      @if (presentation.active) {
+                        <mat-option [value]="presentation.id">
+                          {{ presentation.label }} -
+                          {{ presentation.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+                        </mat-option>
+                      }
+                    }
+                  </mat-select>
+                </mat-form-field>
+
+                <div class="presentation-actions" aria-label="Acciones de presentación">
+                  <button
+                    mat-icon-button
+                    class="kjg-button-primary"
+                    type="button"
+                    aria-label="Crear presentación para el producto seleccionado"
+                    matTooltip="Crear presentación"
+                    (click)="createLinePresentation()"
+                  >
+                    <mat-icon aria-hidden="true">add</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    class="kjg-button-edit"
+                    type="button"
+                    aria-label="Editar presentación seleccionada"
+                    matTooltip="Editar presentación"
+                    [disabled]="selectedLinePresentation() === null"
+                    (click)="editLinePresentation()"
+                  >
+                    <mat-icon aria-hidden="true">edit</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
 
             <mat-form-field appearance="outline">
               <mat-label>Cantidad</mat-label>
@@ -92,10 +125,26 @@
               @for (line of lines(); track $index; let index = $index) {
                 <div class="line-row" role="listitem">
                   <span>{{ line.productName }} - {{ line.presentationLabel }}</span>
-                  <span>{{ line.quantity }} pza.</span>
-                  <span>{{ line.currentPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
-                  <span>{{ line.currentPrice * line.quantity | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
-                  <button mat-button type="button" (click)="removeLine(index)">Quitar</button>
+                  @if (editingLineIndex() === index) {
+                    <div class="line-edit" [formGroup]="lineEditForm">
+                      <mat-form-field appearance="outline">
+                        <mat-label>Cantidad</mat-label>
+                        <input matInput type="number" min="1" formControlName="quantity" />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline">
+                        <mat-label>Nota</mat-label>
+                        <input matInput formControlName="customizationNote" maxlength="500" />
+                      </mat-form-field>
+                      <button mat-flat-button class="kjg-button-primary" type="button" (click)="saveLineEdit()">Guardar</button>
+                      <button mat-button class="kjg-button-secondary" type="button" (click)="cancelLineEdit()">Cancelar</button>
+                    </div>
+                  } @else {
+                    <span>{{ line.quantity }} pza.</span>
+                    <span class="price-muted">{{ line.quotedUnitPrice | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <span class="price-strong">{{ line.quotedUnitPrice * line.quantity | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <button mat-button class="kjg-button-edit" type="button" (click)="startLineEdit(index)">Editar</button>
+                    <button mat-button class="kjg-button-destructive" type="button" (click)="removeLine(index)">Quitar</button>
+                  }
                 </div>
               }
             </div>
@@ -103,13 +152,13 @@
         </section>
 
         <div class="actions">
-          <button mat-flat-button type="submit" [disabled]="saving()">
+          <button mat-flat-button class="kjg-button-primary" type="submit" [disabled]="saving()">
             <mat-icon aria-hidden="true">save</mat-icon>
             <span>Guardar borrador</span>
           </button>
-          <button mat-stroked-button type="button" (click)="issue()">
+          <button mat-flat-button class="kjg-button-primary" type="button" (click)="issue()" [disabled]="quotation() === null">
             <mat-icon aria-hidden="true">task_alt</mat-icon>
-            <span>Emitir cotización</span>
+            <span>Expedir cotización y generar PDF</span>
           </button>
         </div>
       </form>
@@ -124,20 +173,23 @@
 
     @if (quotation(); as current) {
       <section class="panel" aria-labelledby="versions-title">
-        <h2 id="versions-title">Versiones emitidas</h2>
+        <h2 id="versions-title">Versiones expedidas</h2>
         @if (current.versions.length === 0) {
-          <p>Aún no hay versiones emitidas.</p>
+          <p>Aún no hay versiones expedidas.</p>
         } @else {
           <div class="version-list" role="list" aria-label="Versiones de cotización">
             @for (version of current.versions; track version.id) {
               <article class="version-row" role="listitem">
                 <div>
                   <h3>{{ version.quotationNumber }} Rev. {{ version.revision }}</h3>
-                  <p>Vence {{ version.expiresOn | date: 'dd/MMM/yyyy' }} · Total {{ version.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</p>
-                  <p>Anticipo {{ version.requiredDeposit | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</p>
+                  <p>
+                    Vence {{ version.expiresOn | date: 'dd/MMM/yyyy' }} ·
+                    Total <span class="price-strong">{{ version.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                  </p>
+                  <p>Anticipo <span class="price-muted">{{ version.depositAmount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></p>
                 </div>
-                <button mat-button type="button" (click)="downloadPdf(version.id, version.quotationNumber, version.revision)">Descargar PDF</button>
-                <button mat-button type="button" (click)="prepareShare(version.id)">WhatsApp</button>
+                <button mat-button class="kjg-button-secondary" type="button" (click)="downloadPdf(version.id, version.quotationNumber, version.revision)">Descargar PDF</button>
+                <button mat-button class="kjg-button-share" type="button" (click)="prepareShare(version.id)">WhatsApp</button>
               </article>
             }
           </div>
@@ -153,7 +205,7 @@
         <h2 id="share-title">Compartir por WhatsApp</h2>
         <p>{{ preparedShare.message }}</p>
         <p>{{ preparedShare.fallbackInstruction }}</p>
-        <a mat-flat-button [href]="preparedShare.whatsappUrl" target="_blank" rel="noopener">Abrir WhatsApp</a>
+        <a mat-flat-button class="kjg-button-share" [href]="preparedShare.whatsappUrl" target="_blank" rel="noopener">Abrir WhatsApp</a>
       </section>
     }
   }

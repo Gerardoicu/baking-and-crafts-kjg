@@ -32,6 +32,10 @@ h1 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.new-client-label {
+  color: white !important;
+}
+
 .filters {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(160px, 240px);
@@ -49,6 +53,12 @@ h1 {
 .rows {
   display: grid;
   gap: 10px;
+  max-height: min(58dvh, 620px);
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .row {
@@ -74,10 +84,23 @@ h1 {
 }
 
 .status {
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
+  cursor: pointer;
+  font: var(--mat-sys-label-medium);
+}
+
+.status:hover {
+  border-color: var(--kjg-brand-primary-berry);
+}
+
+.status:focus-visible {
+  outline: 3px solid var(--kjg-focus-ring);
+  outline-offset: 3px;
 }
 
 .status--inactive {
@@ -91,6 +114,10 @@ h1 {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: end;
+}
+
+.pagination {
+  padding-top: 2px;
 }
 
 @media (max-width: 860px) {

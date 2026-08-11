@@ -54,6 +54,12 @@ h1 {
 .product-list {
   display: grid;
   gap: 10px;
+  max-height: min(58dvh, 620px);
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .product-row {
@@ -66,25 +72,6 @@ h1 {
   border: 1px solid var(--kjg-border-soft);
   border-radius: 8px;
   background: var(--mat-sys-surface-container-low);
-}
-
-.product-thumbnail {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-title-small);
-  font-weight: 700;
-}
-
-.product-thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .product-row h2 {
@@ -101,11 +88,23 @@ h1 {
 }
 
 .product-status {
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
+  cursor: pointer;
   font: var(--mat-sys-label-medium);
+}
+
+.product-status:hover {
+  border-color: var(--kjg-brand-primary-berry);
+}
+
+.product-status:focus-visible {
+  outline: 3px solid var(--kjg-focus-ring);
+  outline-offset: 3px;
 }
 
 .product-status--inactive {
@@ -126,6 +125,7 @@ h1 {
   gap: 12px;
   align-items: center;
   justify-content: end;
+  padding-top: 2px;
 }
 
 @media (max-width: 980px) {
@@ -159,11 +159,6 @@ h1 {
   .catalog-filters,
   .product-row {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .product-thumbnail {
-    width: 100%;
-    max-width: 120px;
   }
 
   .product-date,

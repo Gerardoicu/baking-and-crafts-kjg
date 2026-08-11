@@ -6,6 +6,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice(assignableTypes = ProductController.class)
 class ProductCatalogExceptionHandler {
@@ -31,6 +32,18 @@ class ProductCatalogExceptionHandler {
 		problem.setProperty("fields", ex.getBindingResult().getFieldErrors().stream()
 			.map(error -> new FieldValidationError(error.getField(), error.getDefaultMessage()))
 			.toList());
+		return problem;
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	ProblemDetail maxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+			org.springframework.http.HttpStatus.BAD_REQUEST,
+			"Product image must be a JPEG, PNG, or WebP file up to 5 MB."
+		);
+		problem.setType(type(ProductCatalogErrorCode.PRODUCT_IMAGE_INVALID));
+		problem.setTitle(title(ProductCatalogErrorCode.PRODUCT_IMAGE_INVALID));
+		problem.setProperty("code", ProductCatalogErrorCode.PRODUCT_IMAGE_INVALID.name());
 		return problem;
 	}
 

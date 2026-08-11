@@ -9,5 +9,7 @@ interface QuotationDraftLineRepository extends JpaRepository<QuotationDraftLine,
 
 	List<QuotationDraftLine> findByQuotationIdOrderBySortOrderAsc(UUID quotationId);
 
+	List<QuotationDraftLine> findByQuotationIdIn(List<UUID> quotationIds);
+
 	void deleteByQuotationId(UUID quotationId);
 }

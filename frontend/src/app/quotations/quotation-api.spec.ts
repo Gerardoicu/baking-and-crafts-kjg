@@ -28,6 +28,7 @@ describe('QuotationApi', () => {
       notes: 'Entregar por la tarde',
       lines: [
         {
+          id: null,
           presentationId: 'presentation-1',
           quantity: 2,
           customizationNote: 'Color rosa',
@@ -39,6 +40,7 @@ describe('QuotationApi', () => {
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body.lines[0]).toEqual({
+      id: null,
       presentationId: 'presentation-1',
       quantity: 2,
       customizationNote: 'Color rosa',

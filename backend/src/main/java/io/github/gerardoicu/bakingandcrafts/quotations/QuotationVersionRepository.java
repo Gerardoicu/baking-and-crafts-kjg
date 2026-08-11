@@ -10,5 +10,7 @@ interface QuotationVersionRepository extends JpaRepository<QuotationVersion, UUI
 
 	List<QuotationVersion> findByQuotationIdOrderByRevisionAsc(UUID quotationId);
 
+	List<QuotationVersion> findByQuotationIdIn(List<UUID> quotationIds);
+
 	Optional<QuotationVersion> findByQuotationIdAndId(UUID quotationId, UUID id);
 }

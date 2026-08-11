@@ -1,0 +1,15 @@
+@if (displayedUrl(); as image) {
+  <button
+    class="product-image product-image--{{ variant }}"
+    type="button"
+    [attr.aria-label]="'Ampliar imagen de ' + productName"
+    (click)="open()"
+    (keydown)="onKeydown($event)"
+  >
+    <img [src]="image" [alt]="altText()" />
+  </button>
+} @else {
+  <div class="product-image product-image--{{ variant }} product-image--placeholder" aria-label="Producto sin imagen">
+    <span>{{ loadFailed() ? 'Sin vista' : 'KJG' }}</span>
+  </div>
+}

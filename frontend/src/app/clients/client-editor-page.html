@@ -5,7 +5,7 @@
   </header>
 
   @if (loading()) {
-    <p>Cargando cliente...</p>
+    <app-loading-indicator message="Cargando cliente..." />
   } @else {
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-form-field appearance="outline">

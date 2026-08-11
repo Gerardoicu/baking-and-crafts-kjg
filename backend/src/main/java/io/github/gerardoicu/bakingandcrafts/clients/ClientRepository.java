@@ -1,6 +1,7 @@
 package io.github.gerardoicu.bakingandcrafts.clients;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -38,4 +39,6 @@ interface ClientRepository extends JpaRepository<Client, UUID> {
 	);
 
 	Optional<Client> findById(UUID id);
+
+	List<Client> findByIdIn(Iterable<UUID> ids);
 }
